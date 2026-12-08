@@ -1,0 +1,15 @@
+/* Page-level layout: branding on the left (55%), form on the right (45%). */
+.login-page {
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Tablet and mobile: stack, with the form directly under a compact brand header */
+@media (max-width: 860px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+}

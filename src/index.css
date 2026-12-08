@@ -1,0 +1,66 @@
+/* Global tokens and resets. Component styles live next to their components. */
+:root {
+  --forest: #123c32;
+  --emerald: #187a58;
+  --emerald-dark: #136548;
+  --sage: #dcebe3;
+  --bg: #f6f7f3;
+  --surface: #ffffff;
+  --text: #26352f;
+  --text-muted: #84928a;
+  /* Slightly deeper than --text-muted, for small text that must stay readable on white */
+  --text-subtle: #5f6e66;
+  --border: #e4e9e3;
+  --gold: #e8b86d;
+  --error: #c65b55;
+  --error-text: #b4493f;
+  --info: #4d83a5;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--emerald);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

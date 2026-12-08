@@ -1,0 +1,100 @@
+.brand-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 44px 56px;
+  color: #ffffff;
+  background: linear-gradient(160deg, #154236 0%, var(--forest) 55%, #0f3329 100%);
+}
+
+.brand-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
+
+.brand-heading {
+  max-width: 460px;
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.brand-description {
+  max-width: 440px;
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--sage);
+}
+
+.brand-illustration {
+  margin-top: 36px;
+  max-width: 520px;
+}
+
+.brand-illustration .illustration {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 38vh;
+}
+
+.feature-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 24px 0 0;
+  list-style: none;
+  border-top: 1px solid rgba(220, 235, 227, 0.16);
+}
+
+.feature-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--sage);
+  border: 1px solid rgba(220, 235, 227, 0.22);
+  border-radius: 10px;
+}
+
+.feature-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* Smaller laptops and tablets in landscape */
+@media (max-width: 1100px) {
+  .brand-panel { padding: 40px; }
+  .brand-heading { font-size: 32px; }
+  .feature-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
+  .feature-item { flex-direction: row; align-items: center; gap: 12px; }
+}
+
+/* Stacked layout: compact brand header, form comes first in reading priority */
+@media (max-width: 860px) {
+  .brand-panel { gap: 16px; padding: 24px; }
+  .brand-body { justify-content: flex-start; }
+  .brand-heading { font-size: 26px; max-width: none; }
+  .brand-description { margin-top: 8px; font-size: 15px; max-width: none; }
+  .brand-illustration,
+  .feature-list { display: none; }
+}
+
+@media (max-width: 560px) {
+  .brand-panel { padding: 20px 20px; }
+  .brand-body { display: none; }
+}

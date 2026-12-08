@@ -1,0 +1,25 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-mark {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.logo-name {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.logo--light .logo-name { color: #ffffff; }
+.logo--light .logo-mark-bg { fill: rgba(220, 235, 227, 0.14); }
+.logo--light .logo-mark-bar { fill: var(--sage); }
+
+.logo--dark .logo-name { color: var(--forest); }
+.logo--dark .logo-mark-bg { fill: var(--forest); }
+.logo--dark .logo-mark-bar { fill: var(--sage); }
