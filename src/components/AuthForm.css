@@ -104,8 +104,7 @@
   pointer-events: none;
 }
 
-.input-wrap input:focus ~ .input-icon,
-.input-wrap input:focus + .input-icon {
+.input-wrap:focus-within .input-icon {
   color: var(--emerald);
 }
 
@@ -322,4 +321,47 @@
   .login-section { padding: 20px 16px 32px; }
   .login-card { padding: 28px 20px; }
   .login-title { font-size: 23px; }
+}
+
+/* ---- Additions for register / forgot password pages ---- */
+.field-hint {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-subtle);
+}
+
+.auth-switch {
+  margin-top: 24px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-subtle);
+}
+
+.auth-switch .text-link {
+  margin-left: 4px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 0 !important;
+}
+
+.success-panel .success-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 20px;
+  color: var(--emerald);
+  background: var(--sage);
+  border-radius: 12px;
+}
+
+.success-panel .primary-button {
+  margin-top: 28px;
+  text-decoration: none;
 }
