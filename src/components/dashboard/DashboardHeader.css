@@ -1,0 +1,130 @@
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 28px 0 24px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.header-title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.header-description {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--text-subtle);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.menu-button:hover {
+  background: var(--sage);
+}
+
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  background: rgba(232, 184, 109, 0.2);
+  border: 1px solid rgba(232, 184, 109, 0.6);
+  border-radius: 8px;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--text-subtle);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  cursor: default;
+}
+
+.investor-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 12px 3px 3px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.investor-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: var(--sage);
+  background: var(--forest);
+  border-radius: 50%;
+}
+
+.investor-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.investor-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.investor-role {
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+@media (max-width: 960px) {
+  .menu-button { display: inline-flex; }
+}
+
+@media (max-width: 600px) {
+  .dashboard-header { padding: 20px 0 20px; }
+  .header-title { font-size: 21px; }
+  .header-right { width: 100%; justify-content: space-between; }
+  .investor-chip { padding-right: 3px; }
+  .investor-text { display: none; }
+  .demo-badge { margin-right: auto; }
+}

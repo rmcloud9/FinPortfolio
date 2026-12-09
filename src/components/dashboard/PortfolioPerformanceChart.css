@@ -1,0 +1,13 @@
+/* The chart grows to fill the card (so it lines up with the Asset Allocation card),
+   but never gets shorter than 300px. */
+.performance-chart {
+  position: relative;
+  flex: 1;
+  min-height: 300px;
+}
+
+/* ResponsiveContainer needs a box with a real height; absolute positioning gives it one */
+.performance-chart > .recharts-responsive-container {
+  position: absolute !important;
+  inset: 0;
+}

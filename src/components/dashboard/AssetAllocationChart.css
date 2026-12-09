@@ -1,0 +1,72 @@
+.allocation-chart {
+  position: relative;
+}
+
+.allocation-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.allocation-center-label {
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+.allocation-center-value {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.allocation-legend {
+  display: flex;
+  flex-direction: column;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.allocation-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.allocation-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+
+.allocation-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+}
+
+.allocation-amount {
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+.allocation-percent {
+  min-width: 40px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--text);
+}
+
+@media (max-width: 400px) {
+  .allocation-amount { display: none; }
+}

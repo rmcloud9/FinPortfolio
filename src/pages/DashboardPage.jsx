@@ -1,36 +1,93 @@
-import { useNavigate } from 'react-router-dom'
-import { LogOut } from 'lucide-react'
-import Logo from '../components/Logo'
+import { useState } from 'react'
+import { Wallet, Banknote, TrendingUp, ShieldCheck } from 'lucide-react'
+import DashboardSidebar from '../components/dashboard/DashboardSidebar'
+import DashboardHeader from '../components/dashboard/DashboardHeader'
+import SummaryCard from '../components/dashboard/SummaryCard'
+import AssetAllocationChart from '../components/dashboard/AssetAllocationChart'
+import PortfolioPerformanceChart from '../components/dashboard/PortfolioPerformanceChart'
+import RecentActivity from '../components/dashboard/RecentActivity'
+import QuickActions from '../components/dashboard/QuickActions'
+import {
+  investor,
+  portfolioSummary,
+  assetAllocation,
+  performanceHistory,
+  recentActivity,
+} from '../data/dashboardData'
+import { formatCurrency } from '../utils/formatters'
 import './DashboardPage.css'
 
-// Temporary placeholder. The real portfolio dashboard will replace this later.
+// The dashboard screen. It owns the (demo) data and the mobile-menu state,
+// and passes both down to the smaller components as props.
 function DashboardPage() {
-  const navigate = useNavigate()
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+
+  const { portfolioValue, investedAmount, riskProfile, investmentHorizon } = portfolioSummary
+
+  // Returns are calculated from the two stored numbers, so they can never disagree
+  const totalReturns = portfolioValue - investedAmount
+  const returnsPercent = (totalReturns / investedAmount) * 100
+
+  const summaryCards = [
+    {
+      label: 'Total Portfolio Value',
+      icon: Wallet,
+      value: formatCurrency(portfolioValue),
+      detail: 'Across 5 investment categories',
+    },
+    {
+      label: 'Total Invested Amount',
+      icon: Banknote,
+      value: formatCurrency(investedAmount),
+      detail: 'Capital invested to date',
+    },
+    {
+      label: 'Total Returns',
+      icon: TrendingUp,
+      value: formatCurrency(totalReturns),
+      badge: `+${returnsPercent.toFixed(1)}%`,
+      detail: 'Positive returns on invested capital',
+    },
+    {
+      label: 'Risk Profile',
+      icon: ShieldCheck,
+      value: riskProfile,
+      detail: `Investment horizon: ${investmentHorizon}`,
+    },
+  ]
 
   return (
-    <div className="dashboard-page">
-      <header className="dashboard-header">
-        <Logo variant="dark" />
-        <button type="button" className="dashboard-logout" onClick={() => navigate('/login')}>
-          <LogOut size={16} aria-hidden="true" />
-          Logout
-        </button>
-      </header>
+    <div className="dashboard-shell">
+      <DashboardSidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
-      <main className="dashboard-main">
-        <div className="dashboard-card">
-          <span className="dashboard-badge">Demo session</span>
-          <h1 className="dashboard-title">FinPortfolio Dashboard</h1>
-          <p className="dashboard-welcome">
-            Welcome to the FinPortfolio demo. This is a frontend preview, so no real sign-in
-            took place.
-          </p>
-          <p className="dashboard-note">
-            The dashboard is under development. Portfolio, planning and reporting tools will
-            appear here in a later stage.
-          </p>
+      {/* Dark overlay behind the mobile drawer; clicking it closes the menu */}
+      {isSidebarOpen && (
+        <div className="dashboard-overlay" onClick={() => setIsSidebarOpen(false)} aria-hidden="true" />
+      )}
+
+      <div className="dashboard-content">
+        <div className="dashboard-container">
+          <DashboardHeader investorName={investor.name} onMenuClick={() => setIsSidebarOpen(true)} />
+
+          <main className="dashboard-main">
+            <section className="summary-grid" aria-label="Portfolio summary">
+              {summaryCards.map((card) => (
+                <SummaryCard key={card.label} {...card} />
+              ))}
+            </section>
+
+            <div className="dashboard-row dashboard-row--charts">
+              <AssetAllocationChart allocation={assetAllocation} totalValue={portfolioValue} />
+              <PortfolioPerformanceChart history={performanceHistory} />
+            </div>
+
+            <div className="dashboard-row dashboard-row--lower">
+              <RecentActivity activities={recentActivity} />
+              <QuickActions />
+            </div>
+          </main>
         </div>
-      </main>
+      </div>
     </div>
   )
 }

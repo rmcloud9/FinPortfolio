@@ -1,0 +1,139 @@
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 24px 16px;
+  overflow-y: auto;
+  color: #ffffff;
+  background: var(--forest);
+}
+
+.sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+
+.sidebar-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--sage);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sidebar-close:hover {
+  background: rgba(220, 235, 227, 0.1);
+}
+
+.sidebar-nav {
+  flex: 1;
+}
+
+.sidebar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-bottom {
+  padding-top: 16px;
+  border-top: 1px solid rgba(220, 235, 227, 0.16);
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  color: rgba(220, 235, 227, 0.85);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-link:hover:not(:disabled) {
+  color: #ffffff;
+  background: rgba(220, 235, 227, 0.08);
+}
+
+.sidebar-link.is-active {
+  color: #ffffff;
+  background: rgba(220, 235, 227, 0.16);
+}
+
+.sidebar-link:disabled {
+  color: rgba(220, 235, 227, 0.62);
+  cursor: default;
+}
+
+.sidebar-link:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+.sidebar-link-label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.sidebar-soon {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(220, 235, 227, 0.78);
+  border: 1px solid rgba(220, 235, 227, 0.28);
+  border-radius: 6px;
+}
+
+/* Tablet and mobile: the sidebar becomes a drawer that slides in from the left */
+@media (max-width: 960px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: min(300px, 85vw);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+
+  .sidebar.is-open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.2s ease, visibility 0s;
+  }
+
+  .sidebar-close {
+    display: inline-flex;
+  }
+}
+
+/* Keep icons at full size when a long label is squeezed */
+.sidebar-link svg {
+  flex-shrink: 0;
+}
