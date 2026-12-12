@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser'
 import mongoose from 'mongoose'
 import { config } from './config/env.js'
 import authRoutes from './routes/authRoutes.js'
+import investmentRoutes from './routes/investmentRoutes.js'
 import { apiLimiter } from './middleware/rateLimiter.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
 
@@ -36,6 +37,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api', apiLimiter)
 app.use('/api/auth', authRoutes)
+app.use('/api/investments', investmentRoutes)
 
 app.use(notFound)
 app.use(errorHandler)

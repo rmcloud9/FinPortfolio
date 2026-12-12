@@ -1,3 +1,5 @@
+import { ASSET_TYPES, MAX_AMOUNT } from '../models/Investment.js'
+
 // Server-side validation. The frontend validates too, but the browser can never be trusted:
 // anyone can call the API directly (Postman, curl), so the server re-checks everything.
 //
@@ -55,4 +57,108 @@ export function validateLoginInput(body = {}) {
     errors,
     values: { email, password, rememberMe: body.rememberMe === true },
   }
+}
+
+// ---------------------------------------------------------------------------
+// Investments
+// ---------------------------------------------------------------------------
+
+const INVESTMENT_NAME_MAX_LENGTH = 100
+const NOTES_MAX_LENGTH = 500
+const DAY_MS = 24 * 60 * 60 * 1000
+const EARLIEST_DATE = Date.UTC(1900, 0, 1)
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+
+const isNumber = (value) => typeof value === 'number' && Number.isFinite(value)
+
+// true when the number has no more than `places` digits after the decimal point
+function hasAtMostDecimals(value, places) {
+  const factor = 10 ** places
+  return Math.abs(Math.round(value * factor) - value * factor) < 1e-6
+}
+
+// "2026-12-05" -> Date at midnight UTC, or null when it is not a real calendar date (e.g. 2026-02-30)
+function parseDateOnly(text) {
+  const [year, month, day] = text.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  const isRealDate =
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  return isRealDate ? date : null
+}
+
+// Validates the body of POST /investments (all required fields) and PATCH /investments/:id
+// (partial: only the fields that were sent are checked).
+//
+// Returns { errors, values }. `values` only ever contains the fields we allow, so a client cannot
+// sneak in `user`, `_id`, `createdAt` and so on. For the optional fields quantity and notes,
+// the value null means "clear this field".
+export function validateInvestmentInput(body = {}, { partial = false } = {}) {
+  const errors = {}
+  const values = {}
+  const has = (key) => Object.prototype.hasOwnProperty.call(body, key)
+  const shouldCheck = (key) => !partial || has(key)
+
+  if (shouldCheck('assetName')) {
+    const assetName = asString(body.assetName).trim()
+    if (!assetName) errors.assetName = 'Enter the investment name.'
+    else if (assetName.length > INVESTMENT_NAME_MAX_LENGTH) {
+      errors.assetName = `Name must be ${INVESTMENT_NAME_MAX_LENGTH} characters or fewer.`
+    } else values.assetName = assetName
+  }
+
+  if (shouldCheck('assetType')) {
+    if (!ASSET_TYPES.includes(body.assetType)) {
+      errors.assetType = `Choose one of: ${ASSET_TYPES.join(', ')}.`
+    } else values.assetType = body.assetType
+  }
+
+  if (shouldCheck('investedAmount')) {
+    const amount = body.investedAmount
+    if (!isNumber(amount)) errors.investedAmount = 'Enter the invested amount as a number.'
+    else if (amount <= 0) errors.investedAmount = 'Invested amount must be greater than 0.'
+    else if (amount > MAX_AMOUNT) errors.investedAmount = 'Invested amount is too large.'
+    else if (!hasAtMostDecimals(amount, 2)) errors.investedAmount = 'Use at most 2 decimal places.'
+    else values.investedAmount = amount
+  }
+
+  if (shouldCheck('currentValue')) {
+    const value = body.currentValue
+    if (!isNumber(value)) errors.currentValue = 'Enter the current value as a number.'
+    else if (value < 0) errors.currentValue = 'Current value cannot be negative.'
+    else if (value > MAX_AMOUNT) errors.currentValue = 'Current value is too large.'
+    else if (!hasAtMostDecimals(value, 2)) errors.currentValue = 'Use at most 2 decimal places.'
+    else values.currentValue = value
+  }
+
+  if (shouldCheck('investmentDate')) {
+    const raw = body.investmentDate
+    const date = typeof raw === 'string' && DATE_PATTERN.test(raw) ? parseDateOnly(raw) : null
+    if (!date) errors.investmentDate = 'Enter a valid date (YYYY-MM-DD).'
+    else if (date.getTime() < EARLIEST_DATE) errors.investmentDate = 'The date is too far in the past.'
+    // One day of tolerance, so people ahead of UTC (such as India) can still pick "today"
+    else if (date.getTime() > Date.now() + DAY_MS) errors.investmentDate = 'The investment date cannot be in the future.'
+    else values.investmentDate = date
+  }
+
+  // Optional: quantity
+  if (has('quantity')) {
+    const quantity = body.quantity
+    if (quantity === null || quantity === '') values.quantity = null
+    else if (!isNumber(quantity) || quantity <= 0) errors.quantity = 'Quantity must be a number greater than 0.'
+    else if (quantity > MAX_AMOUNT) errors.quantity = 'Quantity is too large.'
+    else if (!hasAtMostDecimals(quantity, 4)) errors.quantity = 'Use at most 4 decimal places.'
+    else values.quantity = quantity
+  }
+
+  // Optional: notes
+  if (has('notes')) {
+    const notes = body.notes
+    if (notes === null) values.notes = null
+    else if (typeof notes !== 'string') errors.notes = 'Notes must be text.'
+    else if (notes.trim() === '') values.notes = null
+    else if (notes.trim().length > NOTES_MAX_LENGTH) errors.notes = `Notes must be ${NOTES_MAX_LENGTH} characters or fewer.`
+    else values.notes = notes.trim()
+  }
+
+  return { errors, values }
 }

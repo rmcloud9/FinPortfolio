@@ -60,3 +60,13 @@
   font-size: 13px;
   color: var(--text-subtle);
 }
+
+.summary-card-badge--negative {
+  color: var(--error-text);
+  background: rgba(198, 91, 85, 0.12);
+}
+
+.summary-card-badge--neutral {
+  color: var(--text-subtle);
+  background: var(--bg);
+}

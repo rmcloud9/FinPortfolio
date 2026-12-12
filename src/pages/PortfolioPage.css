@@ -1,0 +1,133 @@
+/* My Portfolio page layout. The cards, table and dialogs style themselves. */
+.portfolio-row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.portfolio-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--forest);
+  background: var(--sage);
+  border: 1px solid #c9ddd1;
+  border-radius: var(--radius-control);
+}
+
+.portfolio-notice svg {
+  flex-shrink: 0;
+  color: var(--emerald);
+}
+
+.portfolio-notice p {
+  flex: 1;
+}
+
+.portfolio-notice button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--forest);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.portfolio-notice button:hover {
+  background: rgba(18, 60, 50, 0.1);
+}
+
+.portfolio-add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--emerald);
+  border: 1px solid var(--emerald);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.portfolio-add-button:hover {
+  background: var(--emerald-dark);
+  border-color: var(--emerald-dark);
+}
+
+.portfolio-retry-button {
+  margin-top: 16px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--forest);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.portfolio-retry-button:hover {
+  background: var(--sage);
+}
+
+.portfolio-status {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+
+.portfolio-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.portfolio-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 16px;
+  color: var(--emerald);
+  background: var(--sage);
+  border-radius: 14px;
+}
+
+.portfolio-empty h3 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.portfolio-empty p {
+  max-width: 380px;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+
+.confirm-text {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+@media (max-width: 1180px) {
+  .portfolio-row { grid-template-columns: minmax(0, 1fr); }
+}

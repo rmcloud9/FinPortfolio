@@ -1,7 +1,5 @@
-import { useState } from 'react'
 import { Wallet, Banknote, TrendingUp, ShieldCheck } from 'lucide-react'
-import DashboardSidebar from '../components/dashboard/DashboardSidebar'
-import DashboardHeader from '../components/dashboard/DashboardHeader'
+import DashboardLayout from '../components/dashboard/DashboardLayout'
 import SummaryCard from '../components/dashboard/SummaryCard'
 import AssetAllocationChart from '../components/dashboard/AssetAllocationChart'
 import PortfolioPerformanceChart from '../components/dashboard/PortfolioPerformanceChart'
@@ -17,11 +15,8 @@ import { formatCurrency } from '../utils/formatters'
 import { useAuth } from '../hooks/useAuth'
 import './DashboardPage.css'
 
-// The dashboard screen. It owns the (demo) data and the mobile-menu state,
-// and passes both down to the smaller components as props.
+// The dashboard screen (still showing sample data). The frame around it comes from DashboardLayout.
 function DashboardPage() {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
-
   // This page sits behind ProtectedRoute, so a logged-in user always exists here
   const { user } = useAuth()
   const firstName = user.name.split(' ')[0]
@@ -61,43 +56,27 @@ function DashboardPage() {
   ]
 
   return (
-    <div className="dashboard-shell">
-      <DashboardSidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+    <DashboardLayout
+      title={`Welcome back, ${firstName}`}
+      description="Here’s an overview of your investment portfolio."
+      showDemoBadge
+    >
+      <section className="summary-grid" aria-label="Portfolio summary">
+        {summaryCards.map((card) => (
+          <SummaryCard key={card.label} {...card} />
+        ))}
+      </section>
 
-      {/* Dark overlay behind the mobile drawer; clicking it closes the menu */}
-      {isSidebarOpen && (
-        <div className="dashboard-overlay" onClick={() => setIsSidebarOpen(false)} aria-hidden="true" />
-      )}
-
-      <div className="dashboard-content">
-        <div className="dashboard-container">
-          <DashboardHeader
-            investorName={firstName}
-            fullName={user.name}
-            email={user.email}
-            onMenuClick={() => setIsSidebarOpen(true)}
-          />
-
-          <main className="dashboard-main">
-            <section className="summary-grid" aria-label="Portfolio summary">
-              {summaryCards.map((card) => (
-                <SummaryCard key={card.label} {...card} />
-              ))}
-            </section>
-
-            <div className="dashboard-row dashboard-row--charts">
-              <AssetAllocationChart allocation={assetAllocation} totalValue={portfolioValue} />
-              <PortfolioPerformanceChart history={performanceHistory} />
-            </div>
-
-            <div className="dashboard-row dashboard-row--lower">
-              <RecentActivity activities={recentActivity} />
-              <QuickActions />
-            </div>
-          </main>
-        </div>
+      <div className="dashboard-row dashboard-row--charts">
+        <AssetAllocationChart allocation={assetAllocation} totalValue={portfolioValue} />
+        <PortfolioPerformanceChart history={performanceHistory} />
       </div>
-    </div>
+
+      <div className="dashboard-row dashboard-row--lower">
+        <RecentActivity activities={recentActivity} />
+        <QuickActions />
+      </div>
+    </DashboardLayout>
   )
 }
 

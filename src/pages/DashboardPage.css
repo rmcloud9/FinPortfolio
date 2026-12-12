@@ -1,34 +1,4 @@
-/* Page-level layout only. Each dashboard component styles itself. */
-.dashboard-shell {
-  display: grid;
-  grid-template-columns: 288px minmax(0, 1fr);
-  min-height: 100vh;
-  min-height: 100dvh;
-  background: var(--bg);
-}
-
-.dashboard-content {
-  min-width: 0;
-}
-
-.dashboard-container {
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 0 32px 40px;
-}
-
-.dashboard-main {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.summary-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-
+/* Dashboard-only layout: the two rows of sections. The page frame lives in DashboardLayout.css. */
 .dashboard-row {
   display: grid;
   gap: 24px;
@@ -42,29 +12,7 @@
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 }
 
-.dashboard-overlay {
-  display: none;
-}
-
 @media (max-width: 1180px) {
-  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-row--charts,
   .dashboard-row--lower { grid-template-columns: minmax(0, 1fr); }
-}
-
-@media (max-width: 960px) {
-  .dashboard-shell { grid-template-columns: minmax(0, 1fr); }
-  .dashboard-container { padding: 0 24px 32px; }
-  .dashboard-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 30;
-    display: block;
-    background: rgba(18, 60, 50, 0.45);
-  }
-}
-
-@media (max-width: 520px) {
-  .dashboard-container { padding: 0 16px 24px; }
-  .summary-grid { grid-template-columns: minmax(0, 1fr); }
 }

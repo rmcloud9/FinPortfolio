@@ -1,0 +1,117 @@
+.modal {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 12px 32px rgba(18, 60, 50, 0.18);
+}
+
+.modal::backdrop {
+  background: rgba(18, 60, 50, 0.45);
+}
+
+.modal-content {
+  max-height: calc(100vh - 34px);
+  max-height: calc(100dvh - 34px);
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--text-subtle);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Buttons at the bottom of a dialog (used by the investment form and the delete confirmation) */
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.dialog-button {
+  height: 44px;
+  padding: 0 20px;
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.dialog-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.dialog-button--primary {
+  color: #ffffff;
+  background: var(--emerald);
+  border-color: var(--emerald);
+}
+
+.dialog-button--primary:hover:not(:disabled) {
+  background: var(--emerald-dark);
+  border-color: var(--emerald-dark);
+}
+
+.dialog-button--secondary {
+  color: var(--forest);
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.dialog-button--secondary:hover:not(:disabled) {
+  background: var(--sage);
+}
+
+.dialog-button--danger {
+  color: #ffffff;
+  background: var(--error-text);
+  border-color: var(--error-text);
+}
+
+.dialog-button--danger:hover:not(:disabled) {
+  background: #9c3c33;
+  border-color: #9c3c33;
+}
+
+@media (max-width: 480px) {
+  .modal-content { padding: 20px 16px; }
+  .dialog-actions { flex-direction: column-reverse; }
+  .dialog-button { width: 100%; }
+}

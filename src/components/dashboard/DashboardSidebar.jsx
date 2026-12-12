@@ -18,7 +18,7 @@ import './DashboardSidebar.css'
 // Items with a "to" address are real pages. The others are planned modules.
 const NAV_ITEMS = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
-  { label: 'My Portfolio', icon: Briefcase },
+  { label: 'My Portfolio', icon: Briefcase, to: '/portfolio' },
   { label: 'Portfolio Optimization', icon: SlidersHorizontal },
   { label: 'Performance Tracking', icon: TrendingUp },
   { label: 'Documents', icon: FileText },

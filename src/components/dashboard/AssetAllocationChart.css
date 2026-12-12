@@ -61,7 +61,7 @@
 }
 
 .allocation-percent {
-  min-width: 40px;
+  min-width: 48px;
   font-weight: 600;
   text-align: right;
   color: var(--text);

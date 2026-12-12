@@ -1,0 +1,64 @@
+/* The frame shared by every logged-in page, plus the row of summary cards. */
+.dashboard-shell {
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+.dashboard-content {
+  min-width: 0;
+}
+
+.dashboard-container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 32px 40px;
+}
+
+.dashboard-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.dashboard-overlay {
+  display: none;
+}
+
+/* Row of summary cards: 4 across by default, 3 with the --three modifier */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.summary-grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1180px) {
+  .summary-grid:not(.summary-grid--three) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 960px) {
+  .dashboard-shell { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-container { padding: 0 24px 32px; }
+  .dashboard-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: block;
+    background: rgba(18, 60, 50, 0.45);
+  }
+}
+
+@media (max-width: 760px) {
+  .summary-grid--three { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .dashboard-container { padding: 0 16px 24px; }
+  .summary-grid { grid-template-columns: minmax(0, 1fr); }
+}

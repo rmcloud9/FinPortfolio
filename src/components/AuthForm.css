@@ -379,3 +379,63 @@
   background: var(--emerald);
   border-color: var(--emerald);
 }
+
+/* ---- Select and textarea controls, controls without an icon, "(optional)" label tag ---- */
+.input-wrap select,
+.input-wrap textarea {
+  width: 100%;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input-wrap select {
+  height: 46px;
+  padding: 0 38px 0 14px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2384928a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+
+.input-wrap textarea {
+  min-height: 88px;
+  padding: 12px 14px;
+  line-height: 1.5;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.input-wrap textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.input-wrap select:hover,
+.input-wrap textarea:hover {
+  border-color: #cfd8d0;
+}
+
+.input-wrap select:focus,
+.input-wrap textarea:focus {
+  outline: none;
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 3px rgba(24, 122, 88, 0.14);
+}
+
+.input-wrap select.has-error,
+.input-wrap textarea.has-error {
+  border-color: var(--error);
+}
+
+.input-wrap input.no-icon {
+  padding-left: 14px;
+}
+
+.field-optional {
+  font-weight: 400;
+  color: var(--text-subtle);
+}
