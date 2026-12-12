@@ -27,7 +27,7 @@ function ForgotPasswordForm() {
     <>
       <h2 className="login-title">Reset Your Password</h2>
       <p className="login-subtitle">
-        Enter the email address linked to your account and we will help you reset your password.
+        Password recovery is not available yet. It will be added in a later update.
       </p>
 
       <form className="login-form" onSubmit={handleSubmit} noValidate>
@@ -47,14 +47,14 @@ function ForgotPasswordForm() {
           <div className="demo-message" role="status">
             <Info size={18} aria-hidden="true" />
             <p>
-              Demo only. Password reset will be available once backend authentication is
-              implemented. No email was sent.
+              Password recovery is not implemented yet. No email was sent and your account
+              was not changed.
             </p>
           </div>
         )}
 
         <button type="submit" className="primary-button">
-          Send Reset Link
+          Submit
         </button>
       </form>
 

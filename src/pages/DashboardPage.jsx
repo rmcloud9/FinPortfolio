@@ -8,19 +8,23 @@ import PortfolioPerformanceChart from '../components/dashboard/PortfolioPerforma
 import RecentActivity from '../components/dashboard/RecentActivity'
 import QuickActions from '../components/dashboard/QuickActions'
 import {
-  investor,
   portfolioSummary,
   assetAllocation,
   performanceHistory,
   recentActivity,
 } from '../data/dashboardData'
 import { formatCurrency } from '../utils/formatters'
+import { useAuth } from '../hooks/useAuth'
 import './DashboardPage.css'
 
 // The dashboard screen. It owns the (demo) data and the mobile-menu state,
 // and passes both down to the smaller components as props.
 function DashboardPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+
+  // This page sits behind ProtectedRoute, so a logged-in user always exists here
+  const { user } = useAuth()
+  const firstName = user.name.split(' ')[0]
 
   const { portfolioValue, investedAmount, riskProfile, investmentHorizon } = portfolioSummary
 
@@ -67,7 +71,12 @@ function DashboardPage() {
 
       <div className="dashboard-content">
         <div className="dashboard-container">
-          <DashboardHeader investorName={investor.name} onMenuClick={() => setIsSidebarOpen(true)} />
+          <DashboardHeader
+            investorName={firstName}
+            fullName={user.name}
+            email={user.email}
+            onMenuClick={() => setIsSidebarOpen(true)}
+          />
 
           <main className="dashboard-main">
             <section className="summary-grid" aria-label="Portfolio summary">

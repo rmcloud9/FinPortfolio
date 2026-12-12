@@ -105,6 +105,14 @@
   line-height: 1.25;
 }
 
+.investor-name,
+.investor-role {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .investor-name {
   font-size: 13px;
   font-weight: 600;

@@ -3,6 +3,7 @@
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 export const MIN_PASSWORD_LENGTH = 8
+export const MAX_PASSWORD_LENGTH = 72 // the backend (bcrypt) cannot use more than 72 characters
 
 export function validateEmail(email) {
   if (!email.trim()) return 'Enter your email address.'
@@ -20,6 +21,9 @@ export function validateNewPassword(password) {
   }
   if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
     return 'Include at least one letter and one number.'
+  }
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    return `Use at most ${MAX_PASSWORD_LENGTH} characters.`
   }
   return ''
 }

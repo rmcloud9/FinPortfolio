@@ -4,10 +4,6 @@
 // The dashboard components only receive this data through props, so they
 // will not need to change when that happens.
 
-export const investor = {
-  name: 'Investor',
-}
-
 export const portfolioSummary = {
   portfolioValue: 542500,
   investedAmount: 500000,

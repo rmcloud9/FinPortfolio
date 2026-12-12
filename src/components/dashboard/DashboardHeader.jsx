@@ -1,8 +1,9 @@
 import { Menu, Bell, Info, UserRound } from 'lucide-react'
 import './DashboardHeader.css'
 
-// Props: investorName (string) and onMenuClick (opens the mobile drawer)
-function DashboardHeader({ investorName, onMenuClick }) {
+// Props: investorName (first name, for the greeting), fullName and email (for the profile chip),
+// and onMenuClick (opens the mobile drawer)
+function DashboardHeader({ investorName, fullName, email, onMenuClick }) {
   return (
     <header className="dashboard-header">
       <div className="header-left">
@@ -37,8 +38,8 @@ function DashboardHeader({ investorName, onMenuClick }) {
             <UserRound size={18} aria-hidden="true" />
           </span>
           <span className="investor-text">
-            <span className="investor-name">{investorName}</span>
-            <span className="investor-role">Demo account</span>
+            <span className="investor-name">{fullName}</span>
+            <span className="investor-role">{email}</span>
           </span>
         </div>
       </div>

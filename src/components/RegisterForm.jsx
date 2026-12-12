@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { User, Mail, Lock, Check } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { User, Mail, Lock } from 'lucide-react'
 import FormField from './FormField'
+import FormError from './FormError'
+import { useAuth } from '../hooks/useAuth'
 import {
   validateEmail,
   validateNewPassword,
@@ -25,43 +27,43 @@ function validate({ fullName, email, password, confirmPassword }) {
 }
 
 function RegisterForm() {
+  const navigate = useNavigate()
+  const { register } = useAuth()
+
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
-  const [isCreated, setIsCreated] = useState(false)
+  const [formError, setFormError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleChange = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
+    setFormError('')
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isSubmitting) return
 
     const nextErrors = validate(form)
     setErrors(nextErrors)
+    setFormError('')
     if (Object.keys(nextErrors).length > 0) return
 
-    // Frontend demo only: no account is created and nothing is stored.
-    setForm(EMPTY_FORM)
-    setIsCreated(true)
-  }
+    setIsSubmitting(true)
+    try {
+      // The confirm-password field is only for the browser; the server never needs it
+      await register({ name: form.fullName.trim(), email: form.email.trim(), password: form.password })
+      navigate('/dashboard', { replace: true })
+    } catch (error) {
+      // The server calls the field "name"; in this form it is "fullName"
+      const { name, ...otherErrors } = error.fieldErrors ?? {}
+      const serverErrors = name ? { ...otherErrors, fullName: name } : otherErrors
 
-  if (isCreated) {
-    return (
-      <div className="success-panel" role="status">
-        <span className="success-icon">
-          <Check size={22} strokeWidth={2.5} aria-hidden="true" />
-        </span>
-        <h2 className="login-title">Account created (demo)</h2>
-        <p className="login-subtitle">
-          This is a frontend demo, so no account was actually created and no details were
-          saved. Real account creation will be added once backend authentication is built.
-        </p>
-        <Link className="primary-button" to="/login">
-          Back to Login
-        </Link>
-      </div>
-    )
+      setErrors(serverErrors)
+      setFormError(Object.keys(serverErrors).length > 0 ? '' : error.message)
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -120,8 +122,10 @@ function RegisterForm() {
           error={errors.confirmPassword}
         />
 
-        <button type="submit" className="primary-button">
-          Create Account
+        <FormError message={formError} />
+
+        <button type="submit" className="primary-button" disabled={isSubmitting} aria-busy={isSubmitting}>
+          {isSubmitting ? 'Creating account…' : 'Create Account'}
         </button>
       </form>
 

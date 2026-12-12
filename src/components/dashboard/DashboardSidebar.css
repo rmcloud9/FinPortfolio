@@ -57,10 +57,10 @@
 .sidebar-link {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   min-height: 42px;
-  padding: 8px 12px;
+  padding: 8px 10px;
   font-size: 14px;
   font-weight: 500;
   text-align: left;
@@ -136,4 +136,11 @@
 /* Keep icons at full size when a long label is squeezed */
 .sidebar-link svg {
   flex-shrink: 0;
+}
+
+.sidebar-error {
+  margin: -8px 8px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #f0c4c0;
 }

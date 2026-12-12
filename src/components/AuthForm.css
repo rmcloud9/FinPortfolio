@@ -349,19 +349,33 @@
   margin-left: 0 !important;
 }
 
-.success-panel .success-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-bottom: 20px;
-  color: var(--emerald);
-  background: var(--sage);
-  border-radius: 12px;
+
+/* ---- Real authentication: form-level error box and the disabled (loading) button ---- */
+.form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--error-text);
+  background: rgba(198, 91, 85, 0.07);
+  border: 1px solid rgba(198, 91, 85, 0.35);
+  border-radius: var(--radius-control);
 }
 
-.success-panel .primary-button {
-  margin-top: 28px;
-  text-decoration: none;
+.form-error svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--error);
+}
+
+.primary-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.primary-button:disabled:hover {
+  background: var(--emerald);
+  border-color: var(--emerald);
 }
