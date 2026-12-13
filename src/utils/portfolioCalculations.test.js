@@ -11,6 +11,7 @@ describe('calculatePortfolioSummary', () => {
   it('handles an empty portfolio without NaN or Infinity', () => {
     const summary = calculatePortfolioSummary([])
     assert.equal(summary.count, 0)
+    assert.equal(summary.classesHeld, 0)
     assert.equal(summary.totalInvested, 0)
     assert.equal(summary.portfolioValue, 0)
     assert.equal(summary.totalReturns, 0)
@@ -45,6 +46,15 @@ describe('calculatePortfolioSummary', () => {
   it('combines several investments of the same class', () => {
     const summary = calculatePortfolioSummary([stock, { ...stock, currentValue: 75000 }])
     assert.equal(summary.allocation.find((item) => item.name === 'Stocks').percent, 100)
+  })
+
+  it('counts how many different asset classes are held', () => {
+    assert.equal(calculatePortfolioSummary([stock, bond, house]).classesHeld, 3)
+    assert.equal(calculatePortfolioSummary([stock, { ...stock }, { ...stock }]).classesHeld, 1)
+    // an investment whose value fell to 0 is still held
+    assert.equal(calculatePortfolioSummary([{ ...bond, currentValue: 0 }]).classesHeld, 1)
+    // unknown classes are ignored
+    assert.equal(calculatePortfolioSummary([{ ...stock, assetType: 'Gold' }]).classesHeld, 0)
   })
 
   it('reports negative returns', () => {

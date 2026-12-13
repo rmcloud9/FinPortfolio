@@ -1,0 +1,22 @@
+.data-state-status {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+
+.data-state-retry {
+  margin-top: 16px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--forest);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.data-state-retry:hover {
+  background: var(--sage);
+}

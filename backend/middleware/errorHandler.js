@@ -22,10 +22,13 @@ export function errorHandler(err, req, res, next) { // eslint-disable-line no-un
     return res.status(400).json({ message: 'Please correct the highlighted fields.', errors })
   }
 
-  // MongoDB unique index violated (two people registering the same email at the same time)
+  // MongoDB unique index violated. The most common case is registering an email that already exists.
   if (err.code === 11000) {
-    const message = 'An account with this email already exists.'
-    return res.status(409).json({ message, errors: { email: message } })
+    if (err.keyPattern?.email) {
+      const message = 'An account with this email already exists.'
+      return res.status(409).json({ message, errors: { email: message } })
+    }
+    return res.status(409).json({ message: 'This record already exists.' })
   }
 
   // Anything else is a bug or an outage: log the details on the server only

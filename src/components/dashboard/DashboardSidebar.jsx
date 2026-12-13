@@ -22,7 +22,7 @@ const NAV_ITEMS = [
   { label: 'Portfolio Optimization', icon: SlidersHorizontal },
   { label: 'Performance Tracking', icon: TrendingUp },
   { label: 'Documents', icon: FileText },
-  { label: 'Investor Profile', icon: UserRound },
+  { label: 'Investor Profile', icon: UserRound, to: '/investor-profile' },
 ]
 
 const SETTINGS_ITEM = { label: 'Settings', icon: Settings }

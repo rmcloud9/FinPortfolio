@@ -4,6 +4,7 @@ import RegisterPage from './pages/RegisterPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import DashboardPage from './pages/DashboardPage'
 import PortfolioPage from './pages/PortfolioPage'
+import InvestorProfilePage from './pages/InvestorProfilePage'
 import ProtectedRoute from './components/ProtectedRoute'
 import PublicOnlyRoute from './components/PublicOnlyRoute'
 import './App.css'
@@ -26,6 +27,7 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/portfolio" element={<PortfolioPage />} />
+        <Route path="/investor-profile" element={<InvestorProfilePage />} />
       </Route>
 
       {/* Any unknown address goes back to login */}

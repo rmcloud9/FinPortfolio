@@ -40,8 +40,14 @@ export function calculatePortfolioSummary(investments = []) {
     percent: portfolioValue > 0 ? (valueByType[name] / portfolioValue) * 100 : 0,
   }))
 
+  // How many of the five asset classes have at least one investment
+  const classesHeld = new Set(
+    investments.map((investment) => investment.assetType).filter((type) => ASSET_TYPES.includes(type))
+  ).size
+
   return {
     count: investments.length,
+    classesHeld,
     totalInvested: round2(totalInvested),
     portfolioValue: round2(portfolioValue),
     totalReturns: round2(totalReturns),

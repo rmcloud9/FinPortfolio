@@ -44,3 +44,8 @@ export function formatDate(isoString) {
     timeZone: 'UTC',
   })
 }
+
+// A moment in time (createdAt / updatedAt) shown as a date in the user's own time zone: "12 Dec 2026"
+export function formatLocalDate(isoString) {
+  return new Date(isoString).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+}

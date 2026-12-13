@@ -8,6 +8,7 @@ import mongoose from 'mongoose'
 import { config } from './config/env.js'
 import authRoutes from './routes/authRoutes.js'
 import investmentRoutes from './routes/investmentRoutes.js'
+import investorProfileRoutes from './routes/investorProfileRoutes.js'
 import { apiLimiter } from './middleware/rateLimiter.js'
 import { notFound, errorHandler } from './middleware/errorHandler.js'
 
@@ -38,6 +39,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api', apiLimiter)
 app.use('/api/auth', authRoutes)
 app.use('/api/investments', investmentRoutes)
+app.use('/api/investor-profile', investorProfileRoutes)
 
 app.use(notFound)
 app.use(errorHandler)

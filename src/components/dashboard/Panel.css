@@ -66,3 +66,21 @@
   .panel { padding: 20px 16px; }
   .panel-header { flex-direction: column; gap: 8px; }
 }
+
+/* A text link in the card's corner (for example "View all") */
+.panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--emerald);
+  text-decoration: none;
+}
+
+.panel-link:hover {
+  color: var(--emerald-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

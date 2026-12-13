@@ -1,0 +1,6 @@
+.profile-intro {
+  max-width: 720px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}

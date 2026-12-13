@@ -60,5 +60,7 @@
 
 @media (max-width: 520px) {
   .dashboard-container { padding: 0 16px 24px; }
-  .summary-grid { grid-template-columns: minmax(0, 1fr); }
+  /* The :not(...) selector keeps this as specific as the 2-column rule above, so it wins on phones */
+  .summary-grid,
+  .summary-grid:not(.summary-grid--three) { grid-template-columns: minmax(0, 1fr); }
 }

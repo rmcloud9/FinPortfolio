@@ -1,10 +1,14 @@
 .quick-actions {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.quick-actions > li {
+  display: flex;
 }
 
 .quick-action {
@@ -41,6 +45,14 @@
   min-width: 0;
 }
 
+/* Title with the "Coming soon" tag beside it (it wraps underneath when the card is narrow) */
+.quick-action-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
 .quick-action-title {
   font-size: 14px;
   font-weight: 600;
@@ -53,8 +65,7 @@
 }
 
 .quick-action-tag {
-  flex-shrink: 0;
-  padding: 3px 8px;
+  padding: 2px 8px;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-subtle);
@@ -63,8 +74,25 @@
   border-radius: 8px;
 }
 
-@media (max-width: 480px) {
-  .quick-action { flex-wrap: wrap; }
-  .quick-action-text { flex-basis: calc(100% - 60px); }
-  .quick-action-tag { margin-left: 52px; }
+/* A working shortcut (a link instead of a disabled button) */
+.quick-action--link {
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.quick-action--link:hover {
+  background: var(--sage);
+  border-color: #c9ddd1;
+}
+
+.quick-action--link .quick-action-icon {
+  color: var(--emerald);
+}
+
+.quick-action-arrow {
+  flex-shrink: 0;
+  color: var(--emerald);
 }

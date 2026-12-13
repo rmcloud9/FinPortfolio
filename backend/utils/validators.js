@@ -1,4 +1,6 @@
 import { ASSET_TYPES, MAX_AMOUNT } from '../models/Investment.js'
+import { INVESTMENT_GOALS, LIQUIDITY_NEEDS, EXPERIENCE_LEVELS } from '../models/InvestorProfile.js'
+import { RISK_QUESTIONS, isValidAnswer } from './riskAssessment.js'
 
 // Server-side validation. The frontend validates too, but the browser can never be trusted:
 // anyone can call the API directly (Postman, curl), so the server re-checks everything.
@@ -159,6 +161,51 @@ export function validateInvestmentInput(body = {}, { partial = false } = {}) {
     else if (notes.trim().length > NOTES_MAX_LENGTH) errors.notes = `Notes must be ${NOTES_MAX_LENGTH} characters or fewer.`
     else values.notes = notes.trim()
   }
+
+  return { errors, values }
+}
+
+// ---------------------------------------------------------------------------
+// Investor profile
+// ---------------------------------------------------------------------------
+
+const HORIZON_MIN_YEARS = 1
+const HORIZON_MAX_YEARS = 50
+
+// Validates the body of PUT /investor-profile. Every field is required.
+//
+// Returns { errors, values }. `values` contains ONLY the allowed fields, so anything else a client
+// sends (user, riskScore, riskTolerance, _id, ...) is simply ignored. The score and the risk category
+// are never read from the request: the controller calculates them from the answers.
+// Errors are keyed by field name; each risk question is its own key (lossReaction, ...).
+export function validateInvestorProfileInput(body = {}) {
+  const errors = {}
+  const values = {}
+
+  if (!INVESTMENT_GOALS.includes(body.investmentGoal)) errors.investmentGoal = 'Choose your main investment goal.'
+  else values.investmentGoal = body.investmentGoal
+
+  const answersInput =
+    body.riskAssessmentAnswers && typeof body.riskAssessmentAnswers === 'object' && !Array.isArray(body.riskAssessmentAnswers)
+      ? body.riskAssessmentAnswers
+      : {}
+  const answers = {}
+  for (const questionId of Object.keys(RISK_QUESTIONS)) {
+    if (isValidAnswer(questionId, answersInput[questionId])) answers[questionId] = answersInput[questionId]
+    else errors[questionId] = 'Choose one of the answers.'
+  }
+  if (Object.keys(answers).length === Object.keys(RISK_QUESTIONS).length) values.riskAssessmentAnswers = answers
+
+  const years = body.investmentHorizonYears
+  if (typeof years !== 'number' || !Number.isInteger(years) || years < HORIZON_MIN_YEARS || years > HORIZON_MAX_YEARS) {
+    errors.investmentHorizonYears = `Enter a whole number of years from ${HORIZON_MIN_YEARS} to ${HORIZON_MAX_YEARS}.`
+  } else values.investmentHorizonYears = years
+
+  if (!LIQUIDITY_NEEDS.includes(body.liquidityNeeds)) errors.liquidityNeeds = 'Choose how easily you may need your money.'
+  else values.liquidityNeeds = body.liquidityNeeds
+
+  if (!EXPERIENCE_LEVELS.includes(body.investmentExperience)) errors.investmentExperience = 'Choose your investment experience.'
+  else values.investmentExperience = body.investmentExperience
 
   return { errors, values }
 }

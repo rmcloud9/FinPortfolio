@@ -70,3 +70,10 @@
 @media (max-width: 400px) {
   .allocation-amount { display: none; }
 }
+
+/* Message shown instead of the chart when there is nothing to chart yet */
+.allocation-empty {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}

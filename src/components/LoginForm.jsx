@@ -8,7 +8,7 @@ import { validateEmail, collectErrors } from '../utils/validation'
 
 function LoginForm() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { login, sessionExpired } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -102,7 +102,7 @@ function LoginForm() {
           </Link>
         </div>
 
-        <FormError message={formError} />
+        <FormError message={formError || (sessionExpired ? 'Your session has expired. Please log in again.' : '')} />
 
         <button type="submit" className="primary-button" disabled={isSubmitting} aria-busy={isSubmitting}>
           {isSubmitting ? 'Logging in…' : 'Login'}

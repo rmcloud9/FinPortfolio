@@ -1,0 +1,37 @@
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--forest);
+  background: var(--sage);
+  border: 1px solid #c9ddd1;
+  border-radius: var(--radius-control);
+}
+
+.notice svg {
+  flex-shrink: 0;
+  color: var(--emerald);
+}
+
+.notice p {
+  flex: 1;
+}
+
+.notice button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--forest);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.notice button:hover {
+  background: rgba(18, 60, 50, 0.1);
+}

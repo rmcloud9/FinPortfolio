@@ -1,18 +1,11 @@
-/* Dashboard-only layout: the two rows of sections. The page frame lives in DashboardLayout.css. */
+/* Dashboard-only layout. The page frame lives in DashboardLayout.css. */
 .dashboard-row {
   display: grid;
-  gap: 24px;
-}
-
-.dashboard-row--charts {
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-}
-
-.dashboard-row--lower {
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 24px;
+  align-items: start;
 }
 
 @media (max-width: 1180px) {
-  .dashboard-row--charts,
-  .dashboard-row--lower { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-row { grid-template-columns: minmax(0, 1fr); }
 }

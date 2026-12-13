@@ -27,6 +27,7 @@ const { default: app } = await import('../app.js')
 const { connectDB } = await import('../config/db.js')
 const { default: User } = await import('../models/User.js')
 const { default: Investment } = await import('../models/Investment.js')
+const { default: InvestorProfile } = await import('../models/InvestorProfile.js')
 
 const TEST_EMAIL_DOMAIN = '@finportfolio-test.example'
 let server
@@ -53,6 +54,7 @@ async function registerTestUser(label) {
 async function removeTestData() {
   const users = await User.find({ email: new RegExp(`${TEST_EMAIL_DOMAIN.replace('.', '\\.')}$`) })
   await Investment.deleteMany({ user: { $in: users.map((u) => u._id) } })
+  await InvestorProfile.deleteMany({ user: { $in: users.map((u) => u._id) } })
   await User.deleteMany({ _id: { $in: users.map((u) => u._id) } })
 }
 
@@ -292,5 +294,214 @@ describe('investments API', () => {
     const overLimit = await request('POST', '/investments', { cookie: bob.cookie, body: validInvestment })
     assert.equal(overLimit.status, 400)
     assert.match(overLimit.body.message, /up to 500/)
+  })
+})
+
+describe('investor profile API', () => {
+  let alice
+  let bob
+
+  const profileBody = (overrides = {}) => ({
+    investmentGoal: 'Wealth Creation',
+    riskAssessmentAnswers: { lossReaction: 'stay_invested', investingPriority: 'balance', comfortableDecline: '5_to_10' }, // 2 + 1 + 1 = 4
+    investmentHorizonYears: 10,
+    liquidityNeeds: 'Medium',
+    investmentExperience: 'Beginner',
+    ...overrides,
+  })
+  const answers = (lossReaction, investingPriority, comfortableDecline) => ({ lossReaction, investingPriority, comfortableDecline })
+
+  before(async () => {
+    alice = await registerTestUser('profilealice')
+    bob = await registerTestUser('profilebob')
+  })
+
+  it('returns 401 for both endpoints without logging in', async () => {
+    assert.equal((await request('GET', '/investor-profile')).status, 401)
+    assert.equal((await request('PUT', '/investor-profile', { body: profileBody() })).status, 401)
+  })
+
+  it('answers clearly when no profile exists yet (200 with profile: null)', async () => {
+    const result = await request('GET', '/investor-profile', { cookie: alice.cookie })
+    assert.equal(result.status, 200)
+    assert.deepEqual(result.body, { profile: null })
+  })
+
+  it('creates a profile (201), calculating score and category on the server', async () => {
+    const result = await request('PUT', '/investor-profile', { cookie: alice.cookie, body: profileBody() })
+    assert.equal(result.status, 201)
+    const { profile } = result.body
+    assert.equal(profile.investmentGoal, 'Wealth Creation')
+    assert.deepEqual(profile.riskAssessmentAnswers, { lossReaction: 'stay_invested', investingPriority: 'balance', comfortableDecline: '5_to_10' })
+    assert.equal(profile.riskScore, 4)
+    assert.equal(profile.riskTolerance, 'Moderate')
+    assert.equal(profile.investmentHorizonYears, 10)
+    assert.equal(profile.liquidityNeeds, 'Medium')
+    assert.equal(profile.investmentExperience, 'Beginner')
+    assert.ok(profile.id && profile.createdAt && profile.updatedAt)
+    for (const hidden of ['user', '_id', '__v']) assert.ok(!(hidden in profile), `${hidden} must not be exposed`)
+
+    const inDb = await InvestorProfile.findOne({ user: alice.id })
+    assert.equal(String(inDb.user), alice.id, 'owner comes from the session')
+    assert.equal(await InvestorProfile.countDocuments({ user: alice.id }), 1)
+  })
+
+  it('returns the saved profile on GET', async () => {
+    const result = await request('GET', '/investor-profile', { cookie: alice.cookie })
+    assert.equal(result.status, 200)
+    assert.equal(result.body.profile.riskScore, 4)
+    assert.equal(result.body.profile.investmentGoal, 'Wealth Creation')
+  })
+
+  it('ignores a score, category or owner sent by the client', async () => {
+    const result = await request('PUT', '/investor-profile', {
+      cookie: alice.cookie,
+      body: {
+        ...profileBody({ riskAssessmentAnswers: answers('sell_all', 'protect_capital', 'under_5') }),
+        riskScore: 8,
+        riskTolerance: 'Aggressive',
+        user: bob.id,
+        _id: '000000000000000000000000',
+        createdAt: '2000-01-01',
+      },
+    })
+    assert.equal(result.status, 200)
+    assert.equal(result.body.profile.riskScore, 0)
+    assert.equal(result.body.profile.riskTolerance, 'Conservative')
+
+    const inDb = await InvestorProfile.findOne({ user: alice.id })
+    assert.equal(String(inDb.user), alice.id)
+    assert.notEqual(inDb.createdAt.getFullYear(), 2000)
+    assert.equal(await InvestorProfile.countDocuments({ user: bob.id }), 0, 'nothing was written for the other user')
+  })
+
+  it('classifies every score range correctly when the assessment is retaken', async () => {
+    const cases = [
+      [answers('sell_all', 'protect_capital', 'under_5'), 0, 'Conservative'],
+      [answers('stay_invested', 'protect_capital', 'under_5'), 2, 'Conservative'],
+      [answers('stay_invested', 'balance', 'under_5'), 3, 'Moderate'],
+      [answers('invest_more', 'balance', '5_to_10'), 5, 'Moderate'],
+      [answers('stay_invested', 'long_term_growth', '10_to_20'), 6, 'Aggressive'],
+      [answers('invest_more', 'long_term_growth', 'over_20'), 8, 'Aggressive'],
+    ]
+    for (const [riskAssessmentAnswers, score, tolerance] of cases) {
+      const result = await request('PUT', '/investor-profile', { cookie: alice.cookie, body: profileBody({ riskAssessmentAnswers }) })
+      assert.equal(result.status, 200)
+      assert.equal(result.body.profile.riskScore, score, `${tolerance} case`)
+      assert.equal(result.body.profile.riskTolerance, tolerance)
+      assert.deepEqual(result.body.profile.riskAssessmentAnswers, riskAssessmentAnswers, 'the saved answers are replaced')
+    }
+    assert.equal(await InvestorProfile.countDocuments({ user: alice.id }), 1, 'still a single profile')
+  })
+
+  it('updates an existing profile (200): same document, new values, newer updatedAt', async () => {
+    const before = await InvestorProfile.findOne({ user: alice.id })
+    await new Promise((resolve) => setTimeout(resolve, 15))
+    const result = await request('PUT', '/investor-profile', {
+      cookie: alice.cookie,
+      body: profileBody({ investmentGoal: 'Retirement Planning', investmentHorizonYears: 25, liquidityNeeds: 'Low', investmentExperience: 'Experienced' }),
+    })
+    assert.equal(result.status, 200)
+    assert.equal(result.body.profile.id, String(before._id), 'same document')
+    assert.equal(result.body.profile.investmentGoal, 'Retirement Planning')
+    assert.equal(result.body.profile.investmentHorizonYears, 25)
+    const after = await InvestorProfile.findOne({ user: alice.id })
+    assert.equal(after.createdAt.getTime(), before.createdAt.getTime(), 'createdAt does not change')
+    assert.ok(after.updatedAt > before.updatedAt)
+  })
+
+  it('rejects every missing or invalid field and saves nothing', async () => {
+    const before = await InvestorProfile.findOne({ user: alice.id })
+    const goodAnswers = answers('stay_invested', 'balance', '5_to_10')
+    const cases = [
+      [{ investmentGoal: undefined }, 'investmentGoal'],
+      [{ investmentGoal: 'Get rich quick' }, 'investmentGoal'],
+      [{ investmentGoal: { $ne: null } }, 'investmentGoal'],
+      [{ riskAssessmentAnswers: undefined }, 'lossReaction'],
+      [{ riskAssessmentAnswers: 'stay_invested' }, 'lossReaction'],
+      [{ riskAssessmentAnswers: ['a', 'b', 'c'] }, 'investingPriority'],
+      [{ riskAssessmentAnswers: { ...goodAnswers, lossReaction: undefined } }, 'lossReaction'],
+      [{ riskAssessmentAnswers: { ...goodAnswers, lossReaction: 'panic' } }, 'lossReaction'],
+      [{ riskAssessmentAnswers: { ...goodAnswers, investingPriority: 'stay_invested' } }, 'investingPriority'],
+      [{ riskAssessmentAnswers: { ...goodAnswers, comfortableDecline: 3 } }, 'comfortableDecline'],
+      [{ riskAssessmentAnswers: { ...goodAnswers, comfortableDecline: '__proto__' } }, 'comfortableDecline'],
+      [{ investmentHorizonYears: undefined }, 'investmentHorizonYears'],
+      [{ investmentHorizonYears: 0 }, 'investmentHorizonYears'],
+      [{ investmentHorizonYears: 51 }, 'investmentHorizonYears'],
+      [{ investmentHorizonYears: -5 }, 'investmentHorizonYears'],
+      [{ investmentHorizonYears: 5.5 }, 'investmentHorizonYears'],
+      [{ investmentHorizonYears: '10' }, 'investmentHorizonYears'],
+      [{ investmentHorizonYears: null }, 'investmentHorizonYears'],
+      [{ liquidityNeeds: 'Extreme' }, 'liquidityNeeds'],
+      [{ liquidityNeeds: undefined }, 'liquidityNeeds'],
+      [{ investmentExperience: 'Expert' }, 'investmentExperience'],
+      [{ investmentExperience: undefined }, 'investmentExperience'],
+    ]
+    for (const [overrides, field] of cases) {
+      const result = await request('PUT', '/investor-profile', { cookie: alice.cookie, body: profileBody(overrides) })
+      assert.equal(result.status, 400, JSON.stringify(overrides))
+      assert.ok(result.body.errors[field], `expected an error on ${field} for ${JSON.stringify(overrides)}`)
+    }
+
+    const empty = await request('PUT', '/investor-profile', { cookie: alice.cookie, body: {} })
+    assert.equal(empty.status, 400)
+    assert.equal(Object.keys(empty.body.errors).length, 7, 'seven fields are required')
+
+    const unchanged = await InvestorProfile.findOne({ user: alice.id })
+    assert.equal(unchanged.updatedAt.getTime(), before.updatedAt.getTime(), 'invalid requests change nothing')
+  })
+
+  it('accepts the horizon limits 1 and 50', async () => {
+    for (const years of [1, 50]) {
+      const result = await request('PUT', '/investor-profile', { cookie: alice.cookie, body: profileBody({ investmentHorizonYears: years }) })
+      assert.equal(result.status, 200, `${years} years`)
+      assert.equal(result.body.profile.investmentHorizonYears, years)
+    }
+  })
+
+  it('keeps every user\'s profile separate and private', async () => {
+    const bobBefore = await request('GET', '/investor-profile', { cookie: bob.cookie })
+    assert.deepEqual(bobBefore.body, { profile: null }, 'bob cannot see alice\'s profile')
+
+    const bobSaved = await request('PUT', '/investor-profile', {
+      cookie: bob.cookie,
+      body: { ...profileBody({ investmentGoal: 'Regular Income', investmentHorizonYears: 3 }), user: alice.id },
+    })
+    assert.equal(bobSaved.status, 201)
+    assert.equal(await InvestorProfile.countDocuments({ user: bob.id }), 1)
+    assert.equal(await InvestorProfile.countDocuments({ user: alice.id }), 1)
+
+    const aliceNow = await request('GET', '/investor-profile', { cookie: alice.cookie })
+    assert.notEqual(aliceNow.body.profile.investmentGoal, 'Regular Income', 'alice\'s profile was not touched by bob')
+    const bobNow = await request('GET', '/investor-profile', { cookie: bob.cookie })
+    assert.equal(bobNow.body.profile.investmentGoal, 'Regular Income')
+    assert.equal(bobNow.body.profile.investmentHorizonYears, 3)
+  })
+
+  it('never creates a duplicate, even for simultaneous requests or direct inserts', async () => {
+    const carol = await registerTestUser('profilecarol')
+    const [one, two] = await Promise.all([
+      request('PUT', '/investor-profile', { cookie: carol.cookie, body: profileBody() }),
+      request('PUT', '/investor-profile', { cookie: carol.cookie, body: profileBody({ investmentGoal: 'Regular Income' }) }),
+    ])
+    assert.ok([200, 201].includes(one.status) && [200, 201].includes(two.status), `${one.status}, ${two.status}`)
+    assert.equal(await InvestorProfile.countDocuments({ user: carol.id }), 1)
+
+    await assert.rejects(
+      InvestorProfile.create({
+        user: carol.id, investmentGoal: 'Wealth Creation',
+        riskAssessmentAnswers: answers('sell_all', 'protect_capital', 'under_5'), riskScore: 0, riskTolerance: 'Conservative',
+        investmentHorizonYears: 5, liquidityNeeds: 'High', investmentExperience: 'Beginner',
+      }),
+      (error) => error.code === 11000
+    )
+    const indexes = await InvestorProfile.collection.indexes()
+    assert.ok(indexes.some((index) => index.key.user === 1 && index.unique), 'unique index on user')
+  })
+
+  it('does not leave other collections or the investments feature affected', async () => {
+    const list = await request('GET', '/investments', { cookie: alice.cookie })
+    assert.equal(list.status, 200)
+    assert.ok(Array.isArray(list.body.investments))
   })
 })

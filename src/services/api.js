@@ -6,6 +6,13 @@
 
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '')
 
+// The auth provider registers a function here. It is called when a protected request is refused
+// with 401, meaning the login cookie has expired or is no longer valid.
+let onUnauthorized = null
+export function setUnauthorizedHandler(handler) {
+  onUnauthorized = handler
+}
+
 export class ApiError extends Error {
   constructor(message, { status = 0, fieldErrors = {} } = {}) {
     super(message)
@@ -38,6 +45,10 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
   }
 
   if (!response.ok) {
+    // A 401 from /auth/... is normal ("not logged in", "wrong password"). A 401 from any other
+    // endpoint means the session ended while the user was using the app.
+    if (response.status === 401 && !path.startsWith('/auth/') && onUnauthorized) onUnauthorized()
+
     throw new ApiError(data?.message || 'Something went wrong. Please try again.', {
       status: response.status,
       fieldErrors: data?.errors || {},

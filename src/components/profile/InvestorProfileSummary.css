@@ -1,0 +1,115 @@
+.profile-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-summary-actions .profile-button {
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.profile-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+  margin: 0;
+}
+
+.profile-fact dt {
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+.profile-fact dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.profile-fact p {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-subtle);
+}
+
+.risk-result {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.risk-badge {
+  padding: 6px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+.risk-badge--conservative { color: var(--forest); background: var(--sage); }
+.risk-badge--moderate { color: #3a5f78; background: rgba(77, 131, 165, 0.14); }
+.risk-badge--aggressive { color: #7a5a1e; background: rgba(232, 184, 109, 0.28); }
+
+.risk-score {
+  font-size: 14px;
+  color: var(--text-subtle);
+}
+
+.risk-score strong {
+  color: var(--text);
+}
+
+.risk-description {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.risk-answers-title {
+  margin-top: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.risk-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 20px;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.risk-answers li::marker {
+  color: var(--text-subtle);
+}
+
+.risk-answer-question {
+  display: block;
+  color: var(--text-subtle);
+  line-height: 1.5;
+}
+
+.risk-answer-value {
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.profile-footnote {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+
+@media (max-width: 640px) {
+  .profile-facts { grid-template-columns: minmax(0, 1fr); }
+}
