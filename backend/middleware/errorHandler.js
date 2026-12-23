@@ -31,6 +31,14 @@ export function errorHandler(err, req, res, next) { // eslint-disable-line no-un
     return res.status(409).json({ message: 'This record already exists.' })
   }
 
+  // The AI service failed (GeminiError from services/geminiService.js) or its answer was unusable
+  // (AnalysisError from utils/analysisValidator.js). Both carry a user-safe message and a status code.
+  // Only the code and a short, redacted detail are logged: never the prompt, the answer or investor data.
+  if (err.name === 'GeminiError' || err.name === 'AnalysisError') {
+    if (err.code !== 'CANCELLED') console.error(`[ai] ${err.code}${err.providerStatus ? ` (HTTP ${err.providerStatus})` : ''}: ${err.detail ?? err.hint ?? ''}`)
+    return res.status(err.httpStatus).json({ code: err.code, message: err.message, retryable: err.retryable })
+  }
+
   // Anything else is a bug or an outage: log the details on the server only
   console.error(err)
 
