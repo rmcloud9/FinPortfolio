@@ -30,6 +30,21 @@
   max-width: 320px;
 }
 
+/* Date of birth, retirement age and monthly capacity: three side-by-side fields on wide screens */
+.profile-about-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .profile-about-grid {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+  }
+}
+
 .profile-form-actions {
   display: flex;
   justify-content: flex-end;

@@ -11,7 +11,8 @@ import {
   optionDescription,
   yearsLabel,
 } from '../../utils/investorProfileOptions'
-import { formatLocalDate } from '../../utils/formatters'
+import { formatCurrency, formatDate, formatLocalDate } from '../../utils/formatters'
+import { calculateAge } from '../../utils/age'
 import './InvestorProfileSummary.css'
 import './InvestorProfileForm.css'
 
@@ -19,6 +20,19 @@ import './InvestorProfileForm.css'
 //   profile: the profile from the API    onEdit() / onRetake(): called by the buttons
 function InvestorProfileSummary({ profile, onEdit, onRetake }) {
   const risk = RISK_TOLERANCE_INFO[profile.riskTolerance]
+
+  // The optional fields: profiles saved before they existed have null for all three
+  const hasBirthDate = Boolean(profile.dateOfBirth)
+  const hasRetirementAge = profile.retirementAge != null
+  const hasCapacity = profile.monthlyInvestmentCapacity != null
+  const currentAge = hasBirthDate ? calculateAge(profile.dateOfBirth) : null
+  const yearsToRetirement = hasRetirementAge && currentAge !== null ? profile.retirementAge - currentAge : null
+  const notProvided = (
+    <>
+      <dd className="profile-fact-empty">Not provided</dd>
+      <p>Add this with Edit Profile.</p>
+    </>
+  )
 
   const actions = (
     <div className="profile-summary-actions">
@@ -58,6 +72,48 @@ function InvestorProfileSummary({ profile, onEdit, onRetake }) {
             <dt>Investment experience</dt>
             <dd>{profile.investmentExperience}</dd>
             <p>{optionDescription(EXPERIENCE_OPTIONS, profile.investmentExperience)}</p>
+          </div>
+        </dl>
+      </Panel>
+
+      <Panel title="About you and your savings" subtitle="Optional details for retirement planning">
+        <dl className="profile-facts">
+          <div className="profile-fact">
+            <dt>Date of birth</dt>
+            {hasBirthDate ? (
+              <>
+                <dd>{formatDate(profile.dateOfBirth)}</dd>
+                <p>Current age: {currentAge} {currentAge === 1 ? 'year' : 'years'}.</p>
+              </>
+            ) : (
+              notProvided
+            )}
+          </div>
+          <div className="profile-fact">
+            <dt>Desired retirement age</dt>
+            {hasRetirementAge ? (
+              <>
+                <dd>Age {profile.retirementAge}</dd>
+                <p>
+                  {yearsToRetirement === null
+                    ? 'Add your date of birth to see how many years that is from now.'
+                    : `About ${yearsLabel(yearsToRetirement)} from now.`}
+                </p>
+              </>
+            ) : (
+              notProvided
+            )}
+          </div>
+          <div className="profile-fact">
+            <dt>Monthly investment capacity</dt>
+            {hasCapacity ? (
+              <>
+                <dd>{formatCurrency(profile.monthlyInvestmentCapacity)} per month</dd>
+                <p>The amount you can comfortably invest every month.</p>
+              </>
+            ) : (
+              notProvided
+            )}
           </div>
         </dl>
       </Panel>

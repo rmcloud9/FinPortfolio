@@ -505,3 +505,187 @@ describe('investor profile API', () => {
     assert.ok(Array.isArray(list.body.investments))
   })
 })
+
+// ---------------------------------------------------------------------------------------------------------
+// Optional profile fields: date of birth, retirement age, monthly investment capacity
+// ---------------------------------------------------------------------------------------------------------
+describe('investor profile: date of birth, retirement age and monthly investment capacity', () => {
+  let dana
+  let erin
+
+  const profileBody = (overrides = {}) => ({
+    investmentGoal: 'Wealth Creation',
+    riskAssessmentAnswers: { lossReaction: 'stay_invested', investingPriority: 'balance', comfortableDecline: '5_to_10' }, // score 4
+    investmentHorizonYears: 10,
+    liquidityNeeds: 'Medium',
+    investmentExperience: 'Beginner',
+    ...overrides,
+  })
+  const put = (user, body) => request('PUT', '/investor-profile', { cookie: user.cookie, body })
+  const get = (user) => request('GET', '/investor-profile', { cookie: user.cookie })
+
+  before(async () => {
+    dana = await registerTestUser('profiledana')
+    erin = await registerTestUser('profileerin')
+  })
+
+  it('creates a profile WITHOUT the new fields (they are optional) and shows them as null', async () => {
+    const created = await put(dana, profileBody())
+    assert.equal(created.status, 201)
+    assert.equal(created.body.profile.dateOfBirth, null)
+    assert.equal(created.body.profile.retirementAge, null)
+    assert.equal(created.body.profile.monthlyInvestmentCapacity, null)
+    const inDb = await InvestorProfile.collection.findOne({ user: new mongoose.Types.ObjectId(dana.id) })
+    for (const field of ['dateOfBirth', 'retirementAge', 'monthlyInvestmentCapacity']) {
+      assert.ok(!(field in inDb), `${field} is not written when it was not provided`)
+    }
+  })
+
+  it('saves all three fields to MongoDB and returns them on the next visit', async () => {
+    const saved = await put(dana, profileBody({ dateOfBirth: '1998-05-14', retirementAge: 60, monthlyInvestmentCapacity: 25000.5 }))
+    assert.equal(saved.status, 200)
+    assert.equal(saved.body.profile.dateOfBirth, '1998-05-14T00:00:00.000Z')
+    assert.equal(saved.body.profile.retirementAge, 60)
+    assert.equal(saved.body.profile.monthlyInvestmentCapacity, 25000.5)
+
+    const inDb = await InvestorProfile.findOne({ user: dana.id })
+    assert.equal(inDb.dateOfBirth.toISOString(), '1998-05-14T00:00:00.000Z')
+    assert.equal(inDb.retirementAge, 60)
+    assert.equal(inDb.monthlyInvestmentCapacity, 25000.5)
+
+    const revisit = await get(dana)
+    assert.equal(revisit.status, 200)
+    assert.equal(revisit.body.profile.dateOfBirth, '1998-05-14T00:00:00.000Z')
+    assert.equal(revisit.body.profile.retirementAge, 60)
+    assert.equal(revisit.body.profile.monthlyInvestmentCapacity, 25000.5)
+    assert.equal(revisit.body.profile.riskScore, 4, 'risk scoring is unchanged')
+    assert.equal(revisit.body.profile.riskTolerance, 'Moderate')
+  })
+
+  it('edits the fields, and keeps them when a later request does not mention them', async () => {
+    const edited = await put(dana, profileBody({ dateOfBirth: '1995-01-31', retirementAge: 58, monthlyInvestmentCapacity: 0 }))
+    assert.equal(edited.status, 200)
+    assert.equal(edited.body.profile.dateOfBirth, '1995-01-31T00:00:00.000Z')
+    assert.equal(edited.body.profile.retirementAge, 58)
+    assert.equal(edited.body.profile.monthlyInvestmentCapacity, 0, 'zero is a real value, not "missing"')
+
+    // an older client that knows nothing about the new fields: the saved values must survive
+    const older = await put(dana, profileBody({ investmentGoal: 'Regular Income' }))
+    assert.equal(older.status, 200)
+    assert.equal(older.body.profile.investmentGoal, 'Regular Income')
+    assert.equal(older.body.profile.dateOfBirth, '1995-01-31T00:00:00.000Z')
+    assert.equal(older.body.profile.retirementAge, 58)
+    assert.equal(older.body.profile.monthlyInvestmentCapacity, 0)
+  })
+
+  it('clears a field when it is sent as null, and removes it from the database', async () => {
+    const cleared = await put(dana, profileBody({ dateOfBirth: null, retirementAge: null, monthlyInvestmentCapacity: null }))
+    assert.equal(cleared.status, 200)
+    assert.equal(cleared.body.profile.dateOfBirth, null)
+    assert.equal(cleared.body.profile.retirementAge, null)
+    assert.equal(cleared.body.profile.monthlyInvestmentCapacity, null)
+    const inDb = await InvestorProfile.collection.findOne({ user: new mongoose.Types.ObjectId(dana.id) })
+    for (const field of ['dateOfBirth', 'retirementAge', 'monthlyInvestmentCapacity']) assert.ok(!(field in inDb), field)
+  })
+
+  it('works when only some of the fields are given (retirement age with no date of birth, and the reverse)', async () => {
+    const onlyRetirement = await put(dana, profileBody({ retirementAge: 65 }))
+    assert.equal(onlyRetirement.status, 200)
+    assert.equal(onlyRetirement.body.profile.retirementAge, 65)
+    assert.equal(onlyRetirement.body.profile.dateOfBirth, null)
+
+    const dobTooOldForSavedRetirement = await put(dana, profileBody({ dateOfBirth: '1940-01-01' }))
+    assert.equal(dobTooOldForSavedRetirement.status, 400, 'saved retirement age 65 is not greater than the age this date of birth gives')
+    assert.match(dobTooOldForSavedRetirement.body.errors.retirementAge, /saved retirement age/)
+
+    const onlyDob = await put(dana, profileBody({ retirementAge: null, dateOfBirth: '1940-01-01' }))
+    assert.equal(onlyDob.status, 200)
+    assert.equal(onlyDob.body.profile.retirementAge, null)
+    assert.equal(onlyDob.body.profile.dateOfBirth, '1940-01-01T00:00:00.000Z')
+  })
+
+  it('rejects invalid values with field errors and saves nothing', async () => {
+    await put(erin, profileBody({ dateOfBirth: '1998-05-14', retirementAge: 60, monthlyInvestmentCapacity: 10000 }))
+    const before = await InvestorProfile.findOne({ user: erin.id })
+    const tomorrow = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const today = new Date().toISOString().slice(0, 10)
+    const cases = [
+      [{ dateOfBirth: tomorrow }, 'dateOfBirth'],
+      [{ dateOfBirth: today }, 'dateOfBirth'],
+      [{ dateOfBirth: '2999-01-01' }, 'dateOfBirth'],
+      [{ dateOfBirth: '1899-12-31' }, 'dateOfBirth'],
+      [{ dateOfBirth: '2001-02-30' }, 'dateOfBirth'],
+      [{ dateOfBirth: '14/05/1998' }, 'dateOfBirth'],
+      [{ dateOfBirth: 19980514 }, 'dateOfBirth'],
+      [{ dateOfBirth: { $gt: '' } }, 'dateOfBirth'],
+      [{ retirementAge: 101 }, 'retirementAge'],
+      [{ retirementAge: 0 }, 'retirementAge'],
+      [{ retirementAge: -1 }, 'retirementAge'],
+      [{ retirementAge: 60.5 }, 'retirementAge'],
+      [{ retirementAge: '60' }, 'retirementAge'],
+      [{ retirementAge: 20 }, 'retirementAge'], // not greater than the age of the saved date of birth
+      [{ dateOfBirth: '1998-05-14', retirementAge: 28 }, 'retirementAge'],
+      [{ dateOfBirth: '1998-05-14', retirementAge: 5 }, 'retirementAge'],
+      [{ monthlyInvestmentCapacity: -1 }, 'monthlyInvestmentCapacity'],
+      [{ monthlyInvestmentCapacity: '5000' }, 'monthlyInvestmentCapacity'],
+      [{ monthlyInvestmentCapacity: 10.123 }, 'monthlyInvestmentCapacity'],
+      [{ monthlyInvestmentCapacity: 1_000_000_000_001 }, 'monthlyInvestmentCapacity'],
+      [{ monthlyInvestmentCapacity: { $ne: null } }, 'monthlyInvestmentCapacity'],
+    ]
+    for (const [overrides, field] of cases) {
+      const result = await put(erin, profileBody(overrides))
+      assert.equal(result.status, 400, JSON.stringify(overrides))
+      assert.ok(result.body.errors[field], `expected an error on ${field} for ${JSON.stringify(overrides)}`)
+    }
+    const after = await InvestorProfile.findOne({ user: erin.id })
+    assert.equal(after.updatedAt.getTime(), before.updatedAt.getTime(), 'invalid requests change nothing')
+    assert.equal(after.retirementAge, 60)
+  })
+
+  it('keeps old profiles working: a profile saved before these fields existed can be read, edited and extended', async () => {
+    const frank = await registerTestUser('profilefrank')
+    // Insert exactly what the previous version of the app stored: no new keys at all
+    await InvestorProfile.collection.insertOne({
+      user: new mongoose.Types.ObjectId(frank.id),
+      investmentGoal: 'Retirement Planning',
+      riskAssessmentAnswers: { lossReaction: 'invest_more', investingPriority: 'long_term_growth', comfortableDecline: 'over_20' },
+      riskScore: 8, riskTolerance: 'Aggressive', investmentHorizonYears: 25, liquidityNeeds: 'Low', investmentExperience: 'Experienced',
+      createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'),
+    })
+    const read = await get(frank)
+    assert.equal(read.status, 200)
+    assert.equal(read.body.profile.investmentGoal, 'Retirement Planning')
+    assert.equal(read.body.profile.riskScore, 8)
+    assert.equal(read.body.profile.dateOfBirth, null)
+    assert.equal(read.body.profile.retirementAge, null)
+    assert.equal(read.body.profile.monthlyInvestmentCapacity, null)
+
+    const resaved = await put(frank, profileBody({ investmentHorizonYears: 20 })) // the old request shape
+    assert.equal(resaved.status, 200)
+    assert.equal(resaved.body.profile.investmentHorizonYears, 20)
+
+    const extended = await put(frank, profileBody({ dateOfBirth: '1990-03-10', retirementAge: 62, monthlyInvestmentCapacity: 40000 }))
+    assert.equal(extended.status, 200)
+    assert.equal(extended.body.profile.retirementAge, 62)
+    assert.equal(await InvestorProfile.countDocuments({ user: frank.id }), 1)
+  })
+
+  it('keeps the new fields private to their owner and requires login', async () => {
+    const noLogin = await request('PUT', '/investor-profile', { body: profileBody({ retirementAge: 60 }) })
+    assert.equal(noLogin.status, 401)
+    await put(dana, profileBody({ dateOfBirth: '1991-02-03', retirementAge: 61, monthlyInvestmentCapacity: 777 }))
+    const erinNow = await get(erin)
+    assert.equal(erinNow.body.profile.monthlyInvestmentCapacity, 10000)
+    assert.equal(erinNow.body.profile.retirementAge, 60)
+    const danaNow = await get(dana)
+    assert.equal(danaNow.body.profile.monthlyInvestmentCapacity, 777)
+  })
+
+  it('never lets a request set the risk score or owner while saving the new fields', async () => {
+    const result = await put(erin, profileBody({ retirementAge: 60, riskScore: 0, riskTolerance: 'Conservative', user: dana.id }))
+    assert.equal(result.status, 200)
+    assert.equal(result.body.profile.riskScore, 4)
+    assert.equal(result.body.profile.riskTolerance, 'Moderate')
+    assert.equal(await InvestorProfile.countDocuments({ user: erin.id }), 1)
+  })
+})

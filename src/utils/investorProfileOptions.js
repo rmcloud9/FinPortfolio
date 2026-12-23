@@ -48,6 +48,11 @@ export const RISK_QUESTIONS = [
 export const HORIZON_MIN_YEARS = 1
 export const HORIZON_MAX_YEARS = 50
 
+// The optional "about you" fields (same limits as the backend)
+export const RETIREMENT_AGE_MIN = 1
+export const RETIREMENT_AGE_MAX = 100
+export const MAX_MONTHLY_CAPACITY = 1_000_000_000_000
+
 export const LIQUIDITY_OPTIONS = [
   { value: 'High', title: 'High', description: 'I may need access to my money relatively soon.' },
   { value: 'Medium', title: 'Medium', description: 'I may need some access, but can keep part invested.' },

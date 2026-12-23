@@ -30,6 +30,12 @@
   color: var(--text);
 }
 
+.profile-fact .profile-fact-empty {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-subtle);
+}
+
 .profile-fact p {
   margin-top: 2px;
   font-size: 13px;

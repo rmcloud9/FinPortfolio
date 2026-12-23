@@ -1,5 +1,13 @@
 import { ASSET_TYPES, MAX_AMOUNT } from '../models/Investment.js'
-import { INVESTMENT_GOALS, LIQUIDITY_NEEDS, EXPERIENCE_LEVELS } from '../models/InvestorProfile.js'
+import {
+  INVESTMENT_GOALS,
+  LIQUIDITY_NEEDS,
+  EXPERIENCE_LEVELS,
+  RETIREMENT_AGE_MIN,
+  RETIREMENT_AGE_MAX,
+  EARLIEST_BIRTH_DATE,
+} from '../models/InvestorProfile.js'
+import { calculateAge } from './age.js'
 import { RISK_QUESTIONS, isValidAnswer } from './riskAssessment.js'
 
 // Server-side validation. The frontend validates too, but the browser can never be trusted:
@@ -172,15 +180,24 @@ export function validateInvestmentInput(body = {}, { partial = false } = {}) {
 const HORIZON_MIN_YEARS = 1
 const HORIZON_MAX_YEARS = 50
 
-// Validates the body of PUT /investor-profile. Every field is required.
+// Validates the body of PUT /investor-profile. The seven core fields are required; dateOfBirth,
+// retirementAge and monthlyInvestmentCapacity are OPTIONAL:
+//   - key missing from the body  -> the saved value (if any) is left untouched
+//   - null (or '')               -> the saved value is cleared
+//   - a value                    -> validated and saved
 //
-// Returns { errors, values }. `values` contains ONLY the allowed fields, so anything else a client
+// `existing` is the saved profile (or null). It is only used for the retirement-age check, so that
+// retirementAge can be checked against a date of birth that was saved earlier.
+//
+// Returns { errors, values, unset }. `values` contains ONLY the allowed fields, so anything else a client
 // sends (user, riskScore, riskTolerance, _id, ...) is simply ignored. The score and the risk category
 // are never read from the request: the controller calculates them from the answers.
+// `unset` lists the optional fields to clear.
 // Errors are keyed by field name; each risk question is its own key (lossReaction, ...).
-export function validateInvestorProfileInput(body = {}) {
+export function validateInvestorProfileInput(body = {}, { existing = null, now = new Date() } = {}) {
   const errors = {}
   const values = {}
+  const unset = []
 
   if (!INVESTMENT_GOALS.includes(body.investmentGoal)) errors.investmentGoal = 'Choose your main investment goal.'
   else values.investmentGoal = body.investmentGoal
@@ -207,5 +224,63 @@ export function validateInvestorProfileInput(body = {}) {
   if (!EXPERIENCE_LEVELS.includes(body.investmentExperience)) errors.investmentExperience = 'Choose your investment experience.'
   else values.investmentExperience = body.investmentExperience
 
-  return { errors, values }
+  // ---- Optional: date of birth, retirement age, monthly investment capacity
+  const has = (key) => Object.prototype.hasOwnProperty.call(body, key)
+  const isClearing = (value) => value === null || value === ''
+
+  // The date of birth that applies after this request (sent now, or saved earlier), or null
+  let birthDate = existing?.dateOfBirth ?? null
+  if (has('dateOfBirth')) {
+    const raw = body.dateOfBirth
+    birthDate = null
+    if (isClearing(raw)) unset.push('dateOfBirth')
+    else {
+      const date = typeof raw === 'string' && DATE_PATTERN.test(raw) ? parseDateOnly(raw) : null
+      const startOfToday = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+      if (!date) errors.dateOfBirth = 'Enter a valid date of birth (YYYY-MM-DD).'
+      else if (date.getTime() < EARLIEST_BIRTH_DATE) errors.dateOfBirth = 'Enter a date of birth from the year 1900 onwards.'
+      else if (date.getTime() >= startOfToday) errors.dateOfBirth = 'Date of birth must be a date in the past.'
+      else {
+        values.dateOfBirth = date
+        birthDate = date
+      }
+    }
+  }
+
+  // The retirement age that applies after this request, or null
+  let retirementAge = existing?.retirementAge ?? null
+  if (has('retirementAge')) {
+    const raw = body.retirementAge
+    retirementAge = null
+    if (isClearing(raw)) unset.push('retirementAge')
+    else if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < RETIREMENT_AGE_MIN || raw > RETIREMENT_AGE_MAX) {
+      errors.retirementAge = `Enter a whole number of years from ${RETIREMENT_AGE_MIN} to ${RETIREMENT_AGE_MAX}.`
+    } else {
+      values.retirementAge = raw
+      retirementAge = raw
+    }
+  }
+
+  // Retirement must be AFTER today's age. This only runs when both are known and both are valid;
+  // with either one missing there is nothing to compare, so it is simply skipped.
+  if (!errors.dateOfBirth && !errors.retirementAge && birthDate && retirementAge !== null) {
+    const age = calculateAge(birthDate, now)
+    if (retirementAge <= age) {
+      errors.retirementAge = has('retirementAge')
+        ? `Retirement age must be greater than your current age (${age}).`
+        : `Your saved retirement age (${retirementAge}) must be greater than your current age (${age}). Please update it as well.`
+    }
+  }
+
+  if (has('monthlyInvestmentCapacity')) {
+    const amount = body.monthlyInvestmentCapacity
+    if (isClearing(amount)) unset.push('monthlyInvestmentCapacity')
+    else if (!isNumber(amount)) errors.monthlyInvestmentCapacity = 'Enter the monthly amount as a number.'
+    else if (amount < 0) errors.monthlyInvestmentCapacity = 'Monthly investment capacity cannot be negative.'
+    else if (amount > MAX_AMOUNT) errors.monthlyInvestmentCapacity = 'Monthly investment capacity is too large.'
+    else if (!hasAtMostDecimals(amount, 2)) errors.monthlyInvestmentCapacity = 'Use at most 2 decimal places.'
+    else values.monthlyInvestmentCapacity = amount
+  }
+
+  return { errors, values, unset }
 }

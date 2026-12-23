@@ -10,8 +10,11 @@ import {
   EXPERIENCE_OPTIONS,
   HORIZON_MIN_YEARS,
   HORIZON_MAX_YEARS,
+  RETIREMENT_AGE_MIN,
+  RETIREMENT_AGE_MAX,
   RISK_DISCLAIMER,
 } from '../../utils/investorProfileOptions'
+import { EARLIEST_BIRTH_DATE, latestBirthDate } from '../../utils/age'
 import {
   EMPTY_PROFILE_FORM,
   profileToForm,
@@ -152,6 +155,54 @@ function InvestorProfileForm({ profile, retakeRisk = false, onSubmit, onCancel }
           onChange={setField('investmentExperience')}
           error={errors.investmentExperience}
         />
+      </Panel>
+
+      <Panel
+        title="6. About you and your savings (optional)"
+        subtitle="These help with retirement planning later. You can leave any of them blank and add them whenever you like."
+      >
+        <div className="profile-about-grid">
+          <FormField
+            id="dateOfBirth"
+            label="Date of birth"
+            optional
+            type="date"
+            min={EARLIEST_BIRTH_DATE}
+            max={latestBirthDate()}
+            value={form.dateOfBirth}
+            onChange={setField('dateOfBirth')}
+            error={errors.dateOfBirth}
+          />
+          <FormField
+            id="retirementAge"
+            label="Desired retirement age"
+            optional
+            type="number"
+            inputMode="numeric"
+            min={RETIREMENT_AGE_MIN}
+            max={RETIREMENT_AGE_MAX}
+            step="1"
+            placeholder="e.g. 60"
+            hint={`A whole number up to ${RETIREMENT_AGE_MAX}. It must be greater than your current age.`}
+            value={form.retirementAge}
+            onChange={setField('retirementAge')}
+            error={errors.retirementAge}
+          />
+          <FormField
+            id="monthlyInvestmentCapacity"
+            label="Monthly investment capacity (₹)"
+            optional
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
+            placeholder="e.g. 25000"
+            hint="What you can comfortably invest every month."
+            value={form.monthlyInvestmentCapacity}
+            onChange={setField('monthlyInvestmentCapacity')}
+            error={errors.monthlyInvestmentCapacity}
+          />
+        </div>
       </Panel>
 
       <FormError message={formError} />

@@ -14,36 +14,41 @@ export async function getInvestorProfile(req, res) {
   res.json({ profile })
 }
 
-// PUT /api/investor-profile   creates the profile the first time and replaces its answers afterwards
+// PUT /api/investor-profile   creates the profile the first time and replaces its answers afterwards.
+// The optional fields (date of birth, retirement age, monthly capacity) are only changed when they are
+// present in the request: omitted = keep what is saved, null = clear it.
 export async function saveInvestorProfile(req, res) {
-  const { errors, values } = validateInvestorProfileInput(req.body)
+  const filter = { user: req.user._id }
+  // The saved profile (if any) lets the validator check a retirement age against a saved date of birth
+  const existing = await InvestorProfile.findOne(filter)
+
+  const { errors, values, unset } = validateInvestorProfileInput(req.body, { existing })
   if (Object.keys(errors).length > 0) {
     return res.status(400).json({ message: 'Please correct the highlighted fields.', errors })
   }
 
   // The score and category come from the answers, calculated here on the server
   const { score, tolerance } = calculateRiskAssessment(values.riskAssessmentAnswers)
-  const fields = { ...values, riskScore: score, riskTolerance: tolerance }
+  const update = { $set: { ...values, riskScore: score, riskTolerance: tolerance } }
+  if (unset.length > 0) update.$unset = Object.fromEntries(unset.map((field) => [field, '']))
 
-  const filter = { user: req.user._id }
-  const alreadyExisted = Boolean(await InvestorProfile.exists(filter))
-  const profile = await upsertProfile(filter, fields)
+  const profile = await upsertProfile(filter, update)
 
-  res.status(alreadyExisted ? 200 : 201).json({ profile })
+  res.status(existing ? 200 : 201).json({ profile })
 }
 
 // "Update it, or create it if it does not exist". If two requests create the profile at exactly the same
 // moment, the unique index on `user` makes one of them fail with a duplicate-key error (code 11000).
 // Trying once more turns that second request into a normal update, so there is never a duplicate.
-async function upsertProfile(filter, fields, mayRetry = true) {
+async function upsertProfile(filter, update, mayRetry = true) {
   try {
     return await InvestorProfile.findOneAndUpdate(
       filter,
-      { $set: fields },
+      update,
       { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
     )
   } catch (error) {
-    if (error.code === 11000 && mayRetry) return upsertProfile(filter, fields, false)
+    if (error.code === 11000 && mayRetry) return upsertProfile(filter, update, false)
     throw error
   }
 }
