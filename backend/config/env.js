@@ -7,6 +7,35 @@ dotenv.config({ quiet: true })
 const nodeEnv = process.env.NODE_ENV || 'development'
 const isProduction = nodeEnv === 'production'
 
+// ---- Gemini (Google AI) settings -------------------------------------------------------------------
+// Optional: the rest of the app works without them. The AI service reports "not configured" if they are
+// missing. The API key is a secret: it is read here once, never logged and never sent to the browser.
+export const GEMINI_DEFAULT_TIMEOUT_MS = 30_000
+export const GEMINI_MIN_TIMEOUT_MS = 1_000
+export const GEMINI_MAX_TIMEOUT_MS = 120_000
+
+// Reads the three GEMINI_* variables from an environment object (process.env by default).
+// A separate function so tests can try different values without touching the real environment.
+export function readGeminiConfig(env = process.env) {
+  const rawTimeout = String(env.GEMINI_TIMEOUT_MS ?? '').trim()
+  return {
+    apiKey: String(env.GEMINI_API_KEY ?? '').trim(),
+    model: String(env.GEMINI_MODEL ?? '').trim(),
+    // How long one Gemini request may take before we give up
+    timeoutMs: rawTimeout === '' ? GEMINI_DEFAULT_TIMEOUT_MS : Number(rawTimeout),
+  }
+}
+
+// Problems with the Gemini settings that should stop the server from starting (an empty list = fine).
+// A MISSING key or model is not a problem here: the AI features simply say they are not configured.
+export function geminiConfigProblems(gemini) {
+  const { timeoutMs } = gemini
+  if (!Number.isInteger(timeoutMs) || timeoutMs < GEMINI_MIN_TIMEOUT_MS || timeoutMs > GEMINI_MAX_TIMEOUT_MS) {
+    return [`GEMINI_TIMEOUT_MS must be a whole number of milliseconds between ${GEMINI_MIN_TIMEOUT_MS} and ${GEMINI_MAX_TIMEOUT_MS}.`]
+  }
+  return []
+}
+
 export const config = {
   nodeEnv,
   isProduction,
@@ -24,6 +53,7 @@ export const config = {
     // Secure cookies need HTTPS, so by default they are only switched on in production.
     secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProduction,
   },
+  gemini: readGeminiConfig(),
 }
 
 // Checks that the important settings exist and look sensible.
@@ -52,6 +82,8 @@ export function validateEnv() {
   } else if (config.cookie.sameSite === 'none' && !config.cookie.secure) {
     problems.push('COOKIE_SAME_SITE=none requires COOKIE_SECURE=true (and HTTPS). Browsers reject it otherwise.')
   }
+
+  problems.push(...geminiConfigProblems(config.gemini))
 
   return problems
 }

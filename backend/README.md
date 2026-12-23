@@ -53,8 +53,14 @@ backend/
 ├── routes/
 │   ├── authRoutes.js          Connects URLs (/register, /login...) to controllers and middleware
 │   └── investmentRoutes.js    Investment URLs; every one requires login; rejects malformed ids
+├── services/
+│   └── geminiService.js       Reusable Gemini (Google AI) client: prompt in, text out, errors turned into GeminiError codes
+├── scripts/
+│   └── gemini-smoke.js        Optional real-API check: `npm run smoke:gemini` (generic prompt, no user data)
 ├── tests/
-│   └── api.test.js            Automated API tests (run with `npm test`) against a separate test database
+│   ├── api.test.js            Automated API tests (run with `npm test`) against a separate test database
+│   ├── geminiService.test.js  Gemini service tests with a MOCKED client (no internet, no key)
+│   └── geminiService.sdk.test.js  Same service with the real SDK against a local fake server (no internet, no key)
 ├── middleware/
 │   ├── authMiddleware.js      `protect`: verifies the cookie's JWT and loads the user for protected routes
 │   ├── rateLimiter.js         Limits login/sign-up attempts per IP address
@@ -323,6 +329,38 @@ The tests refuse to run if the database name does not end in `_test`. They cover
 users being unable to read, edit or delete each other's investments, and the 500-investment limit.
 
 The frontend has its own small test for the portfolio maths: run `npm test` in the project root.
+
+---
+
+## 8c. The Gemini AI service (setup and checks)
+
+`services/geminiService.js` is the one place that talks to Google's Gemini API (through the official
+`@google/genai` package). Later AI features call it; it contains no investor or portfolio logic itself.
+**It needs Node 22 or newer** (check with `node -v`).
+
+1. Create an API key in Google AI Studio (https://aistudio.google.com/apikey).
+2. Add these to your own `backend/.env` (never to `.env.example`, never to Git, never to the frontend):
+   ```
+   GEMINI_API_KEY=your-key-here
+   GEMINI_MODEL=gemini-3.8-flash
+   # optional, milliseconds (1000-120000, default 30000):
+   # GEMINI_TIMEOUT_MS=30000
+   ```
+   Model names change and old ones are retired, so check https://ai.google.dev/gemini-api/docs/models.
+3. The app still starts without these. The AI service then answers with a `NOT_CONFIGURED` error.
+
+How to use it from other backend code:
+```js
+import { geminiService, GeminiError } from '../services/geminiService.js'
+const { text } = await geminiService.generateText('Your prompt', { systemInstruction: 'Optional rules' })
+```
+Failures throw a `GeminiError` with a `code` (`NOT_CONFIGURED`, `AUTH_FAILED`, `MODEL_NOT_FOUND`,
+`RATE_LIMITED`, `TIMEOUT`, `UNAVAILABLE`, `BLOCKED`, `EMPTY_RESPONSE`, ...), a user-safe `message`, a suggested
+`httpStatus` and a `retryable` flag. Log `error.detail` and `error.hint` on the server only.
+
+Checks:
+* `npm test` runs the Gemini tests with a mocked client and a fake local server. They never call Google.
+* `npm run smoke:gemini` is the only thing that makes a REAL call (one generic sentence, no user data).
 
 ---
 
