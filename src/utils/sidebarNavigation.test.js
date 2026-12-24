@@ -23,9 +23,9 @@ describe('the Portfolio Analysis group', () => {
     assert.equal(NAV_ITEMS.filter((item) => item.label === 'Portfolio Analysis').length, 1)
   })
 
-  it('sits where the old link was: between My Portfolio and Portfolio Optimization', () => {
+  it('the whole menu is exactly: Dashboard, My Portfolio, Portfolio Analysis, Documents, Investor Profile', () => {
     const labels = NAV_ITEMS.map((item) => item.label)
-    assert.deepEqual(labels, ['Dashboard', 'My Portfolio', 'Portfolio Analysis', 'Portfolio Optimization', 'Performance Tracking', 'Documents', 'Investor Profile'])
+    assert.deepEqual(labels, ['Dashboard', 'My Portfolio', 'Portfolio Analysis', 'Documents', 'Investor Profile'])
   })
 
   it('has exactly two options, in this order, with these names', () => {
@@ -52,12 +52,20 @@ describe('the Portfolio Analysis group', () => {
 })
 
 describe('the rest of the menu is unchanged', () => {
-  it('Portfolio Optimization is still its own planned item: not merged into Portfolio Analysis, and not a link', () => {
-    const optimization = NAV_ITEMS.find((item) => item.label === 'Portfolio Optimization')
-    assert.ok(optimization)
-    assert.equal(optimization.to, undefined)
-    assert.equal(optimization.children, undefined)
-    assert.ok(!group.children.some((child) => /optimi[sz]ation/i.test(child.label)))
+  it('Portfolio Optimization and Performance Tracking are gone, from the menu and from the Portfolio Analysis options', () => {
+    for (const label of ['Portfolio Optimization', 'Performance Tracking']) {
+      assert.ok(!everyLabel().includes(label), `${label} must not be in the sidebar configuration`)
+    }
+    assert.ok(!everyLabel().some((label) => /optimi[sz]ation|performance/i.test(label)))
+  })
+
+  it('Documents is still a planned item (no address), and Settings still sits in the bottom area', () => {
+    const documents = NAV_ITEMS.find((item) => item.label === 'Documents')
+    assert.ok(documents)
+    assert.equal(documents.to, undefined)
+    assert.equal(documents.children, undefined)
+    assert.equal(SETTINGS_ITEM.label, 'Settings')
+    assert.equal(SETTINGS_ITEM.to, undefined)
   })
 
   it('the real pages still lead to their addresses', () => {

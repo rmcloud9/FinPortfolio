@@ -12,9 +12,7 @@ import { matchPath } from 'react-router-dom'
 import {
   LayoutDashboard,
   Briefcase,
-  SlidersHorizontal,
   ChartPie,
-  TrendingUp,
   FileText,
   UserRound,
   Settings,
@@ -35,8 +33,6 @@ export const NAV_ITEMS = [
       { label: 'Based on Your Requirements', comingSoon: true },
     ],
   },
-  { label: 'Portfolio Optimization', icon: SlidersHorizontal },
-  { label: 'Performance Tracking', icon: TrendingUp },
   { label: 'Documents', icon: FileText },
   { label: 'Investor Profile', icon: UserRound, to: '/investor-profile' },
 ]

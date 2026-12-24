@@ -138,7 +138,8 @@ describe('the route is protected', () => {
     for (const [href, label] of [['/dashboard', 'Dashboard'], ['/portfolio', 'My Portfolio'], ['/investor-profile', 'Investor Profile']]) {
       assert.match(html, new RegExp(`href="${href}"[^>]*>[^]*?${label}`))
     }
-    assert.match(html, /Portfolio Optimization[^]*?Soon/, 'the planned module is untouched, and separate from Portfolio Analysis')
+    assert.match(html, /Documents[^]*?Soon/, 'the Documents placeholder is untouched')
+    assert.ok(!html.includes('Portfolio Optimization') && !html.includes('Performance Tracking'), 'the two removed items are gone')
   })
 })
 

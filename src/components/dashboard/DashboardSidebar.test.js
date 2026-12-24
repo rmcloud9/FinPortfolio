@@ -57,12 +57,11 @@ describe('Portfolio Analysis is a button that controls a submenu', () => {
     assert.ok(!/\bAI\b/.test(html.replace(/<[^>]*>/g, ' ')), 'no "AI" anywhere in the sidebar text')
   })
 
-  it('the submenu holds both options, and the Portfolio Optimization item stays separate, outside it', () => {
+  it('the submenu holds exactly the two options', () => {
     const submenu = submenuOf(html)
     assert.match(submenu, /Based on Current Investor Profile/)
     assert.match(submenu, /Based on Your Requirements/)
-    assert.ok(!submenu.includes('Portfolio Optimization'))
-    assert.match(html, /Portfolio Optimization<\/span><span class="sidebar-soon">Soon<\/span>/)
+    assert.equal((submenu.match(/<li>/g) ?? []).length, 2)
   })
 })
 
@@ -126,8 +125,21 @@ describe('the other menu items are unchanged', () => {
     for (const [href, label] of [['/dashboard', 'Dashboard'], ['/portfolio', 'My Portfolio'], ['/investor-profile', 'Investor Profile']]) {
       assert.match(html, new RegExp(`href="${href}"[^>]*>[^]*?${label}`))
     }
-    for (const label of ['Portfolio Optimization', 'Performance Tracking', 'Documents', 'Settings']) assert.match(html, new RegExp(`${label}<\\/span><span class="sidebar-soon">Soon`))
+    for (const label of ['Documents', 'Settings']) assert.match(html, new RegExp(`${label}<\\/span><span class="sidebar-soon">Soon`))
     assert.match(html, /Logout/)
+  })
+
+  it('Portfolio Optimization and Performance Tracking are gone: no label, no tooltip, no "Soon" tag left over', () => {
+    for (const path of ['/dashboard', '/ai-portfolio-analysis']) {
+      const page = renderSidebar(path)
+      assert.ok(!/Portfolio Optimization|Performance Tracking|optimi[sz]ation|performance/i.test(page), path)
+      assert.equal((page.match(/sidebar-soon">Soon</g) ?? []).length, 2, 'only Documents and Settings keep a "Soon" tag')
+    }
+  })
+
+  it('the items appear in this order: Dashboard, My Portfolio, Portfolio Analysis, Documents, Investor Profile, then Settings and Logout', () => {
+    const labels = [...html.matchAll(/<span class="sidebar-link-label">([^<]+)<\/span>/g)].map((match) => match[1])
+    assert.deepEqual(labels, ['Dashboard', 'My Portfolio', 'Portfolio Analysis', 'Based on Current Investor Profile', 'Based on Your Requirements', 'Documents', 'Investor Profile', 'Settings', 'Logout'])
   })
 })
 
