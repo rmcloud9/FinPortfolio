@@ -7,7 +7,7 @@ import { useProfileAnalysis } from '../hooks/useProfileAnalysis'
 import { formatGeneratedAt } from '../utils/analysisPresentation'
 import '../components/analysis/AiAnalysis.css'
 
-// AI Portfolio Analysis: asks the backend for the analysis when the page opens (once). The backend answers at
+// Portfolio Analysis (based on the current Investor Profile): asks the backend for the analysis when the page opens (once). The backend answers at
 // once with its saved analysis when the profile and investments have not changed, and otherwise generates a new
 // one (that takes a moment, so a loading state is shown). Then the result or a clear error is shown, with the
 // time it was generated. "Regenerate Analysis" always asks for a brand-new one.
@@ -21,7 +21,7 @@ function AiPortfolioAnalysisPage() {
 
   return (
     <DashboardLayout
-      title="AI Portfolio Analysis"
+      title="Portfolio Analysis"
       description="How well your investments fit your investor profile, with suggestions to consider."
     >
       <div className="ai-toolbar">

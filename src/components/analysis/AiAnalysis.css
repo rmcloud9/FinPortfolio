@@ -1,4 +1,4 @@
-/* AI Portfolio Analysis page. Reuses the app's colours, Panel, SummaryCard and chart styles. */
+/* Portfolio Analysis page. Reuses the app's colours, Panel, SummaryCard and chart styles. */
 
 /* ---------- toolbar and buttons ---------- */
 .ai-toolbar {
@@ -430,32 +430,6 @@
   color: var(--emerald);
   background: var(--sage);
   border-radius: 14px;
-}
-
-/* ---------- footer ---------- */
-.ai-footer {
-  padding: 0 4px;
-}
-
-.ai-disclaimer {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-subtle);
-}
-
-.ai-disclaimer svg {
-  flex-shrink: 0;
-  margin-top: 3px;
-}
-
-.ai-meta {
-  margin-top: 6px;
-  padding-left: 24px;
-  font-size: 12px;
-  color: var(--text-muted);
 }
 
 /* ---------- loading and error ---------- */

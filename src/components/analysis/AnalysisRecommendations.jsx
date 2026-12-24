@@ -10,7 +10,7 @@ function AnalysisRecommendations({ recommendations, definitions }) {
   const explanations = [definitions?.['recommendations[].suggestedAmount'], definitions?.['recommendations[].suggestedPercentage']].filter(Boolean)
 
   return (
-    <Panel title="AI recommendations" subtitle="Suggestions to consider. Nothing is bought, sold or changed for you.">
+    <Panel title="Recommendations" subtitle="Suggestions to consider. Nothing is bought, sold or changed for you.">
       {explanations.length > 0 && (
         <details className="ai-definitions">
           <summary>How to read the amounts and percentages</summary>

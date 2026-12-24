@@ -9,14 +9,15 @@ import AnalysisObservations from './AnalysisObservations'
 import AnalysisRecommendations from './AnalysisRecommendations'
 import AnalysisMonthlyPlan from './AnalysisMonthlyPlan'
 import AnalysisMissingInfo from './AnalysisMissingInfo'
-import AnalysisFooter from './AnalysisFooter'
 import './AiAnalysis.css'
 
 // A finished analysis, laid out section by section. `result` is the backend response as it is:
 //   { generatedAt, disclaimer, facts: { profile, portfolio }, analysis, definitions, meta }
-// `facts` are the backend's calculations. `analysis` is the AI's validated assessment. They are kept apart.
+// `facts` are the backend's calculations. `analysis` is the validated assessment. They are kept apart.
+// The page ends with the Missing information section: no footer, disclaimer or generation details are shown here.
+// (The "Last generated" time is shown by the page itself, next to the Regenerate button.)
 function AnalysisResult({ result }) {
-  const { facts, analysis, definitions, disclaimer, generatedAt, meta } = result
+  const { facts, analysis, definitions } = result
   const portfolio = facts?.portfolio
   const profile = facts?.profile
   const hasInvestments = Boolean(portfolio?.hasInvestments)
@@ -57,7 +58,6 @@ function AnalysisResult({ result }) {
       <AnalysisRecommendations recommendations={analysis?.recommendations} definitions={definitions} />
       <AnalysisMonthlyPlan plan={analysis?.monthlyContributionPlan} capacity={profile?.monthlyInvestmentCapacity} definitions={definitions} />
       <AnalysisMissingInfo items={analysis?.missingInformation} />
-      <AnalysisFooter disclaimer={disclaimer} generatedAt={generatedAt} meta={meta} />
     </>
   )
 }

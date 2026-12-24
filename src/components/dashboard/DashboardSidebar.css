@@ -108,6 +108,87 @@
   border-radius: 6px;
 }
 
+/* ---------- expandable group (Portfolio Analysis) ---------- */
+.sidebar-group-toggle.has-active-child {
+  color: #ffffff;
+}
+
+.sidebar-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  transition: transform 0.2s ease;
+}
+
+.sidebar-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* The submenu is indented under the icon of its heading, with a quiet guide line on the left */
+.sidebar-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 4px 19px;
+  padding: 0 0 0 10px;
+  list-style: none;
+  border-left: 1px solid rgba(220, 235, 227, 0.2);
+}
+
+/* A class rule with "display" would otherwise beat the browser's own rule for the hidden attribute */
+.sidebar-submenu[hidden] {
+  display: none;
+}
+
+.sidebar-sublink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: none;
+  color: rgba(220, 235, 227, 0.8);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-sublink .sidebar-link-label {
+  white-space: normal; /* the long names may wrap onto a second line instead of being cut off */
+}
+
+.sidebar-sublink:hover:not(:disabled) {
+  color: #ffffff;
+  background: rgba(220, 235, 227, 0.08);
+}
+
+.sidebar-sublink.is-active {
+  color: #ffffff;
+  background: rgba(220, 235, 227, 0.16);
+}
+
+.sidebar-sublink:disabled {
+  color: rgba(220, 235, 227, 0.62);
+  cursor: default;
+}
+
+.sidebar-sublink:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-chevron {
+    transition: none;
+  }
+}
+
 /* Tablet and mobile: the sidebar becomes a drawer that slides in from the left */
 @media (max-width: 960px) {
   .sidebar {

@@ -1,4 +1,4 @@
-// Everything the AI analysis page needs to turn the backend's response into words and numbers.
+// Everything the Portfolio Analysis page needs to turn the backend's response into words and numbers.
 // Plain functions, no React: easy to test. The page never calculates portfolio figures or
 // recommendations itself. It only labels, formats and decides what to hide.
 import { formatCurrency } from './formatters.js'
@@ -115,10 +115,10 @@ export function describeAnalysisError(error) {
     const unusable = code === 'ANALYSIS_INVALID' || code === 'EMPTY_RESPONSE'
     return {
       kind: unusable ? 'unusable_response' : 'ai_failed',
-      title: unusable ? 'The analysis could not be processed' : 'The AI service had a problem',
+      title: unusable ? 'The analysis could not be processed' : 'The analysis service had a problem',
       message: unusable
-        ? 'The AI returned an answer that could not be used. Nothing was changed. Trying again usually works.'
-        : 'The AI service could not complete the analysis. Please try again later.',
+        ? 'The analysis came back in a form that could not be used. Nothing was changed. Trying again usually works.'
+        : 'The analysis service could not complete the analysis. Please try again later.',
       canRetry: true,
       goToProfile: false,
     }
@@ -127,19 +127,19 @@ export function describeAnalysisError(error) {
     const notSet = code === 'NOT_CONFIGURED'
     return {
       kind: notSet ? 'not_configured' : 'unavailable',
-      title: notSet ? 'AI analysis is not set up yet' : 'The AI service is unavailable',
+      title: notSet ? 'Portfolio analysis is not set up yet' : 'The analysis service is unavailable',
       message: notSet
-        ? 'AI analysis has not been configured on this server yet, so it cannot be generated. Please contact the person who runs the application.'
-        : 'The AI service is busy or temporarily unavailable. Please try again in a few minutes.',
+        ? 'Portfolio analysis has not been configured on this server yet, so it cannot be generated. Please contact the person who runs the application.'
+        : 'The analysis service is busy or temporarily unavailable. Please try again in a few minutes.',
       canRetry: !notSet,
       goToProfile: false,
     }
   }
   if (status === 504) {
-    return { kind: 'timeout', title: 'The analysis took too long', message: 'The AI did not answer in time. Please try again.', canRetry: true, goToProfile: false }
+    return { kind: 'timeout', title: 'The analysis took too long', message: 'The analysis service did not respond in time. Please try again.', canRetry: true, goToProfile: false }
   }
   if (status === 422) {
-    return { kind: 'blocked', title: 'No analysis could be generated', message: 'The AI could not produce an analysis for this request. Please try again later.', canRetry: true, goToProfile: false }
+    return { kind: 'blocked', title: 'No analysis could be generated', message: 'An analysis could not be produced for this request. Please try again later.', canRetry: true, goToProfile: false }
   }
   if (status === 0) {
     return { kind: 'network', title: 'Cannot reach the server', message: error?.message || 'Check your connection and make sure the backend is running.', canRetry: true, goToProfile: false }

@@ -1,4 +1,4 @@
-// Renders the REAL AI analysis page and components to HTML (server-side, inside Node) and checks what the user
+// Renders the REAL Portfolio Analysis page and components to HTML (server-side, inside Node) and checks what the user
 // would see in each state. Also checks that the route is protected and that the API request carries the login cookie.
 // No browser, no backend, no Gemini and no extra test library are needed.
 import { after, before, describe, it } from 'node:test'
@@ -125,19 +125,20 @@ describe('the route is protected', () => {
   })
   it('a logged-in user gets the page, inside the normal dashboard layout, in its loading state first', () => {
     const html = app({ user: { name: 'Asha Verma', email: 'asha@example.com' }, isLoading: false, logout: async () => {} })
-    assert.match(html, /<h1[^>]*>AI Portfolio Analysis<\/h1>/)
+    assert.match(html, /<h1[^>]*>Portfolio Analysis<\/h1>/)
     assert.match(html, /Generating your analysis/)
     assert.match(html, /Analysing your portfolio/)
     assert.match(html, /Generating…/, 'the regenerate button is disabled and says it is working')
     assert.match(html, /<button[^>]*disabled=""[^>]*>[^]*?Generating…/)
   })
-  it('the sidebar has the new link and still has every existing link', () => {
+  it('the sidebar has the Portfolio Analysis group and still has every existing link', () => {
     const html = app({ user: { name: 'A', email: 'a@b.co' }, isLoading: false, logout: async () => {} })
-    assert.match(html, /href="\/ai-portfolio-analysis"[^>]*>[^]*?AI Portfolio Analysis/)
+    assert.match(html, /<button[^>]*aria-expanded="true"[^>]*>[^]*?Portfolio Analysis/, 'the group heading is a button, and it is open on this page')
+    assert.match(html, /href="\/ai-portfolio-analysis"[^>]*>[^]*?Based on Current Investor Profile/)
     for (const [href, label] of [['/dashboard', 'Dashboard'], ['/portfolio', 'My Portfolio'], ['/investor-profile', 'Investor Profile']]) {
       assert.match(html, new RegExp(`href="${href}"[^>]*>[^]*?${label}`))
     }
-    assert.match(html, /Portfolio Optimization[^]*?Soon/, 'the planned module is untouched')
+    assert.match(html, /Portfolio Optimization[^]*?Soon/, 'the planned module is untouched, and separate from Portfolio Analysis')
   })
 })
 
@@ -193,12 +194,13 @@ describe('a successful analysis', () => {
     assert.match(html, /TARGET allocation: the share of the WHOLE portfolio after the change\./)
     assert.match(html, /Amount to invest EVERY MONTH\./)
   })
-  it('shows the missing information, the disclaimer and the metadata', () => {
+  it('shows the missing information, and the page ends there: no disclaimer, model or timing', () => {
     assert.match(html, /Missing information[^]*Fixed deposit interest rates are not recorded\./)
-    assert.match(html, /It is not financial advice\./)
-    assert.match(html, /Generated [^<]*2026/)
-    assert.match(html, /Model: gemini-3\.8-flash/)
-    assert.match(html, /Took 4\.2 s/)
+    assert.ok(!/financial advice/i.test(html), 'no disclaimer text')
+    assert.ok(!html.includes('<footer'), 'no footer element')
+    for (const text of ['Model:', 'gemini', 'Took ', '4.2 s', 'ai-footer', 'ai-disclaimer', 'ai-meta']) assert.ok(!html.includes(text), `still shown: ${text}`)
+    assert.match(html, /<h2 class="panel-title">Missing information<\/h2>[^]*<\/section>$/, 'the last thing on the page is the Missing information panel')
+    assert.ok(!/<\/section>\s*<(div|p|footer)[^>]*>[^<]*$/.test(html), 'no empty container or extra block after the last section')
   })
 })
 
@@ -307,8 +309,9 @@ describe('other response shapes', () => {
     const html = renderResult(result)
     assert.match(html, /Only a summary\./)
     assert.match(html, /No specific observations were returned\./)
-    assert.match(html, /The AI did not flag any missing information\./)
-    assert.match(html, /not financial advice/i, 'a fallback disclaimer is still shown')
+    assert.match(html, /No additional information is currently required\./)
+    assert.ok(!html.includes('The AI did not flag'))
+    assert.ok(!/financial advice/i.test(html), 'and no fallback disclaimer appears either')
     assert.match(html, /Not provided/)
     assert.ok(!html.includes('How to read the amounts'))
   })
@@ -349,10 +352,10 @@ describe('error states', () => {
   })
   it('503: not configured has no retry; unavailable has', () => {
     const notSet = renderError(apiError(503, 'NOT_CONFIGURED'))
-    assert.match(notSet, /AI analysis is not set up yet/)
+    assert.match(notSet, /Portfolio analysis is not set up yet/)
     assert.ok(!notSet.includes('Try again'))
     const busy = renderError(apiError(503, 'UNAVAILABLE'))
-    assert.match(busy, /The AI service is unavailable/)
+    assert.match(busy, /The analysis service is unavailable/)
     assert.match(busy, /Try again/)
   })
   it('504: timeout', () => {
@@ -477,5 +480,96 @@ describe('the API request', () => {
       assert.equal(error.status, 0)
       assert.match(error.message, /Cannot reach the server/)
     })
+  })
+})
+
+// ---------- wording: the feature never says "AI" to the user ----------
+describe('user-facing wording', () => {
+  // What a person can read or hear: the text between tags, plus the text attributes (tooltips, labels, alt text)
+  const visibleText = (html) => {
+    const attributes = [...html.matchAll(/\s(?:title|aria-label|alt|placeholder)="([^"]*)"/g)].map((match) => match[1])
+    const text = html.replace(/<svg[^]*?<\/svg>/g, ' ').replace(/<[^>]*>/g, ' ')
+    return [text, ...attributes].join(' ').replace(/&#x27;|&quot;|&amp;/g, ' ')
+  }
+  const FORBIDDEN = [/\bAI\b/i, /artificial intelligence/i, /gemini/i, /groq/i, /\bmodel:/i, /\bLLM\b/i]
+  const assertNoAiWording = (html, where) => {
+    const text = visibleText(html)
+    for (const pattern of FORBIDDEN) assert.ok(!pattern.test(text), `${where}: found ${pattern} in "${text.match(new RegExp(`.{0,40}${pattern.source}.{0,40}`, pattern.flags))?.[0]}"`)
+  }
+  const signedIn = { user: { name: 'Asha Verma', email: 'asha@example.com' }, isLoading: false, logout: async () => {} }
+  const page = (path = '/ai-portfolio-analysis') => render(createElement(mod.AuthContext.Provider, { value: signedIn }, createElement(mod.App)), path)
+
+  it('a finished analysis (with a backend disclaimer and model details in the response) shows none of it', () => {
+    const result = baseResult()
+    result.meta = { model: 'openai/gpt-oss-20b', latencyMs: 4210 }
+    assertNoAiWording(renderResult(result), 'finished analysis')
+  })
+
+  it('an analysis with no missing information, no recommendations and no observations', () => {
+    const result = baseResult()
+    result.analysis = { ...result.analysis, missingInformation: [], recommendations: [], observations: [] }
+    const html = renderResult(result)
+    assertNoAiWording(html, 'empty sections')
+    assert.match(html, /No additional information is currently required\./)
+  })
+
+  it('an analysis for a user with no investments yet', () => {
+    const result = baseResult()
+    result.facts.portfolio = { ...result.facts.portfolio, hasInvestments: false, count: 0 }
+    assertNoAiWording(renderResult(result), 'no investments')
+  })
+
+  it('the loading state, including the "still working" message', () => {
+    assertNoAiWording(render(createElement(mod.Loading)), 'loading')
+  })
+
+  it('the whole page while it loads (heading, subtitle, toolbar, sidebar)', () => {
+    const html = page()
+    assertNoAiWording(html, 'page')
+    assert.match(html, /<h1[^>]*>Portfolio Analysis<\/h1>/)
+  })
+
+  it('every error message the page can show', () => {
+    const errors = [
+      apiError(0, '', 'Cannot reach the server. Check your connection and make sure the backend is running.'),
+      apiError(401), apiError(409, 'PROFILE_REQUIRED'), apiError(429, 'RATE_LIMITED'),
+      apiError(502, 'ANALYSIS_INVALID'), apiError(502, 'EMPTY_RESPONSE'), apiError(502, 'AUTH_FAILED'), apiError(502, 'MODEL_NOT_FOUND'),
+      apiError(503, 'NOT_CONFIGURED'), apiError(503, 'UNAVAILABLE'), apiError(504, 'TIMEOUT'), apiError(422, 'BLOCKED'),
+      apiError(500, '', 'The analysis could not be generated. Please try again.'),
+    ]
+    for (const error of errors) {
+      assertNoAiWording(render(createElement(mod.Error, { error, onRetry: () => {}, hasPrevious: true })), `error ${error.status} ${error.code}`)
+    }
+  })
+
+  it('the Recommendations section is titled "Recommendations"', () => {
+    const html = renderResult(baseResult())
+    assert.match(html, /<h2 class="panel-title">Recommendations<\/h2>/)
+    assert.ok(!html.includes('AI recommendations'))
+  })
+
+  it('real missing information is listed exactly as before, with the section kept', () => {
+    const html = renderResult(baseResult())
+    assert.match(html, /<h2 class="panel-title">Missing information<\/h2>/)
+    assert.match(html, /<ul class="ai-missing">[^]*Fixed deposit interest rates are not recorded\./)
+    assert.ok(!html.includes('No additional information is currently required.'), 'the "nothing missing" message is only for an empty list')
+  })
+
+  it('the empty Missing information section keeps its heading and subtitle, with the new message', () => {
+    const result = baseResult()
+    result.analysis.missingInformation = []
+    const html = renderResult(result)
+    assert.match(html, /<h2 class="panel-title">Missing information<\/h2>/)
+    assert.match(html, /Details that would make this analysis more reliable/)
+    assert.match(html, /<p class="ai-empty">No additional information is currently required\.<\/p>/)
+    assert.ok(!html.includes('ai-missing'))
+  })
+
+  it('"Last generated" stays near the top of the page, next to the Regenerate button, once the analysis is shown', async () => {
+    const page = (await ssr.load('/src/pages/AiPortfolioAnalysisPage.jsx')).default
+    assert.ok(page, 'the page still exists')
+    const source = (await import('node:fs')).readFileSync(new URL('../../pages/AiPortfolioAnalysisPage.jsx', import.meta.url), 'utf8')
+    assert.match(source, /`Last generated \$\{generatedAt\}`/)
+    assert.match(source, /Regenerate Analysis/)
   })
 })

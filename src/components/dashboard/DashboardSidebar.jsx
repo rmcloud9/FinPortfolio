@@ -1,33 +1,12 @@
-import { useEffect, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
-import {
-  LayoutDashboard,
-  Briefcase,
-  SlidersHorizontal,
-  ChartPie,
-  TrendingUp,
-  FileText,
-  UserRound,
-  Settings,
-  LogOut,
-  X,
-} from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronDown, LogOut, X } from 'lucide-react'
 import Logo from '../Logo'
 import { useAuth } from '../../hooks/useAuth'
+import { NAV_ITEMS, SETTINGS_ITEM, hasActiveChild, isChildActive, isGroup } from '../../utils/sidebarNavigation'
 import './DashboardSidebar.css'
 
-// Items with a "to" address are real pages. The others are planned modules.
-const NAV_ITEMS = [
-  { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
-  { label: 'My Portfolio', icon: Briefcase, to: '/portfolio' },
-  { label: 'AI Portfolio Analysis', icon: ChartPie, to: '/ai-portfolio-analysis' },
-  { label: 'Portfolio Optimization', icon: SlidersHorizontal },
-  { label: 'Performance Tracking', icon: TrendingUp },
-  { label: 'Documents', icon: FileText },
-  { label: 'Investor Profile', icon: UserRound, to: '/investor-profile' },
-]
-
-const SETTINGS_ITEM = { label: 'Settings', icon: Settings }
+// What the sidebar contains lives in utils/sidebarNavigation.js. This file only draws it.
 
 function SidebarItem({ item, onNavigate }) {
   const { label, icon: Icon, to } = item
@@ -57,6 +36,71 @@ function SidebarItem({ item, onNavigate }) {
       {content}
       <span className="sidebar-soon">Soon</span>
     </button>
+  )
+}
+
+// One entry of a submenu: a link to a real page, or a visible but disabled "Coming Soon" button.
+// The disabled button has no address and no click handler, so it cannot take the user anywhere.
+// "Active" comes from the same rule that opens the group (isChildActive), so the two always agree.
+function SidebarSubItem({ child, pathname, onNavigate }) {
+  if (child.to) {
+    const active = isChildActive(child, pathname)
+    return (
+      <Link
+        to={child.to}
+        onClick={onNavigate}
+        className={`sidebar-sublink${active ? ' is-active' : ''}`}
+        aria-current={active ? 'page' : undefined}
+      >
+        <span className="sidebar-link-label">{child.label}</span>
+      </Link>
+    )
+  }
+
+  return (
+    <button type="button" className="sidebar-sublink" disabled title={`${child.label} is coming soon`}>
+      <span className="sidebar-link-label">{child.label}</span>
+      <span className="sidebar-soon">Coming Soon</span>
+    </button>
+  )
+}
+
+// A heading that expands or collapses a submenu (a real <button>, so Enter and Space work and screen readers
+// hear "expanded" or "collapsed"). It starts open when the user is already on one of its pages, and it opens
+// by itself when the user arrives on one of them. Clicking it never closes the mobile drawer: only choosing
+// a page does.
+function SidebarGroup({ item, onNavigate }) {
+  const { label, icon: Icon, children } = item
+  const { pathname } = useLocation()
+  const onChildPage = hasActiveChild(item, pathname)
+  const [isOpen, setIsOpen] = useState(onChildPage)
+  const submenuId = useId()
+
+  useEffect(() => {
+    if (onChildPage) setIsOpen(true)
+  }, [onChildPage])
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`sidebar-link sidebar-group-toggle${onChildPage ? ' has-active-child' : ''}`}
+        aria-expanded={isOpen}
+        aria-controls={submenuId}
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+        <span className="sidebar-link-label">{label}</span>
+        <ChevronDown className={`sidebar-chevron${isOpen ? ' is-open' : ''}`} size={16} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <ul id={submenuId} className="sidebar-submenu" hidden={!isOpen} aria-label={`${label} options`}>
+        {children.map((child) => (
+          <li key={child.label}>
+            <SidebarSubItem child={child} pathname={pathname} onNavigate={onNavigate} />
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
@@ -107,7 +151,7 @@ function DashboardSidebar({ isOpen, onClose }) {
         <ul className="sidebar-list">
           {NAV_ITEMS.map((item) => (
             <li key={item.label}>
-              <SidebarItem item={item} onNavigate={onClose} />
+              {isGroup(item) ? <SidebarGroup item={item} onNavigate={onClose} /> : <SidebarItem item={item} onNavigate={onClose} />}
             </li>
           ))}
         </ul>

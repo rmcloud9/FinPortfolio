@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react'
 import Panel from '../dashboard/Panel'
 import './AiAnalysis.css'
 
-// Shown while the backend waits for Gemini. A slow answer must never look like a frozen page, so there is
+// Shown while the backend prepares the analysis. A slow answer must never look like a frozen page, so there is
 // a spinner, a plain explanation, grey placeholder blocks, and an extra message if it takes a while.
 function AnalysisLoading() {
   const [isSlow, setIsSlow] = useState(false)

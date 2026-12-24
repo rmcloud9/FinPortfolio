@@ -3,14 +3,14 @@ import Panel from '../dashboard/Panel'
 import { asArray } from '../../utils/analysisPresentation'
 import './AiAnalysis.css'
 
-// What the AI said it could not know. Adding these details makes the next analysis better.
+// Details the analysis could not know. Adding them makes the next analysis better.
 function AnalysisMissingInfo({ items }) {
   const list = asArray(items)
 
   return (
     <Panel title="Missing information" subtitle="Details that would make this analysis more reliable">
       {list.length === 0 ? (
-        <p className="ai-empty">The AI did not flag any missing information.</p>
+        <p className="ai-empty">No additional information is currently required.</p>
       ) : (
         <ul className="ai-missing">
           {list.map((item) => (
