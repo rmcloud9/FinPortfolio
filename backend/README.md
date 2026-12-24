@@ -8,7 +8,9 @@ The Express + MongoDB API for FinPortfolio. It currently provides:
 * **Investor Profile and risk assessment:** one profile per user (goal, horizon, liquidity, experience, optional
   date of birth, retirement age and monthly investment capacity). The risk score and the Conservative / Moderate /
   Aggressive category are calculated on the server from three questions.
-* **Gemini integration:** one reusable, hardened service for Google's Gemini API (timeouts, error codes, no key leaks).
+* **AI providers:** two reusable, hardened services with identical error codes: **Groq** (the default, chat
+  completions with a strict JSON schema) and **Google Gemini**. `AI_PROVIDER` in `.env` picks one. There is no
+  automatic fallback and no automatic retry.
 * **Profile-based AI portfolio analysis:** compares a user's investments with their Investor Profile using facts
   calculated by the backend plus an AI-written, validated assessment. Suggestions only: nothing is changed.
 
@@ -71,21 +73,25 @@ backend/
 │   ├── investorProfileRoutes.js  GET and PUT /api/investor-profile; both require login
 │   └── portfolioAnalysisRoutes.js  POST /api/portfolio-analysis/profile-based: login, then the per-user limiter
 ├── services/
+│   ├── groqService.js         Reusable Groq client (native fetch, one attempt): prompt in, text out, errors turned into GroqError codes
 │   ├── geminiService.js       Reusable Gemini (Google AI) client: prompt in, text out, errors turned into GeminiError codes
-│   └── profileAnalysisService.js  Profile-based analysis: metrics -> prompt -> geminiService -> validated JSON
+│   └── profileAnalysisService.js  Profile-based analysis: metrics -> prompt -> chosen provider (Groq or Gemini) -> validated JSON
 ├── middleware/
 │   ├── authMiddleware.js      `protect`: verifies the cookie's JWT and loads the user for protected routes
 │   ├── rateLimiter.js         Rate limits: per IP for the API, logins and sign-ups; per user for AI analysis
-│   └── errorHandler.js        404 handler + one central place that turns errors (including Gemini errors) into JSON responses
+│   └── errorHandler.js        404 handler + one central place that turns errors (Groq, Gemini and invalid-answer errors) into JSON responses
 ├── utils/
 │   ├── generateToken.js       Creates the JWT and sets/clears the auth cookie
 │   ├── validators.js          Server-side checks and cleaning of incoming data (auth, investments, investor profile)
 │   ├── riskAssessment.js      The three risk questions, their points, and the score -> category rules (single source of truth)
 │   ├── age.js                 Age in completed years from a date of birth (UTC)
 │   ├── portfolioMetrics.js    Factual portfolio numbers: totals, returns, allocation, concentration (never invents missing values)
-│   ├── portfolioAnalysisPrompt.js  What is sent to Gemini (profile context, anonymous holdings) and the instructions
+│   ├── portfolioAnalysisPrompt.js  What is sent to the AI (profile context, anonymous holdings) and the instructions (Gemini and Groq versions)
+│   ├── portfolioAnalysisSchema.js  The strict JSON schema Groq must follow (every field required, nullable amounts and percentages)
 │   └── analysisValidator.js   Checks the AI's JSON answer; defines what each percentage and amount means
 ├── scripts/
+│   ├── groq-smoke.js          Optional real-API check: `npm run smoke:groq` (generic prompt, no user data)
+│   ├── groq-analysis-smoke.js  Optional real-API check of the FULL analysis with a made-up investor: `npm run smoke:groq-analysis`
 │   └── gemini-smoke.js        Optional real-API check: `npm run smoke:gemini` (generic prompt, no user data)
 ├── tests/
 │   ├── api.test.js            Authentication and investment API tests against a separate test database
@@ -95,6 +101,10 @@ backend/
 │   ├── geminiService.sdk.test.js  Same service with the real SDK against a local fake server (no internet, no key)
 │   ├── portfolioMetrics.test.js  Metrics, prompt building and AI-response validation (no database)
 │   ├── portfolioParity.test.js  Backend metrics compared with the frontend's portfolioCalculations.js
+│   ├── groqService.test.js    Groq service and settings with a MOCKED fetch, including the json_validate_failed cases (no internet, no key)
+│   ├── groqService.http.test.js  Same service over real HTTP against a local fake server (no internet, no key)
+│   ├── portfolioAnalysisSchema.test.js  The strict JSON schema and the Groq prompt (no database)
+│   ├── portfolioAnalysisGroq.test.js  Analysis endpoint with Groq: test database + MOCKED Groq
 │   └── portfolioAnalysis.test.js  Analysis endpoint tests: test database + MOCKED Gemini
 ├── .env.example               Template for your secret settings (safe to commit)
 ├── .gitignore                 Keeps .env and node_modules out of Git
@@ -151,12 +161,18 @@ Open `backend/.env` and fill in `MONGO_URI` and `JWT_SECRET`:
 | `COOKIE_SECURE` | no | `true` = HTTPS-only cookie. Default: `true` in production, `false` otherwise |
 | `TRUST_PROXY` | no (`false`) | Set `true` when deployed behind a proxy/load balancer |
 | `NODE_ENV` | no (`development`) | `production` hides error details and turns on secure cookies |
-| `GEMINI_API_KEY` | only for AI features | Your Google AI Studio key. Secret: only in your own `.env`. Without it the AI endpoints answer `NOT_CONFIGURED` |
+| `AI_PROVIDER` | no (`groq`) | Which provider answers the AI analysis: `groq` or `gemini`. Anything else stops the server from starting |
+| `GROQ_API_KEY` | only for AI features with Groq | Your Groq key from https://console.groq.com/keys. Secret: only in your own `.env`. Without it the AI endpoints answer `NOT_CONFIGURED` |
+| `GROQ_MODEL` | no (`openai/gpt-oss-20b`) | Groq model id. It must support Structured Outputs (see section 8c) |
+| `GROQ_TIMEOUT_MS` | no (`30000`) | How long one Groq request may take, in milliseconds. Whole number from `1000` to `120000` |
+| `GROQ_MAX_OUTPUT_TOKENS` | no (`5000`) | The most the model may write for one analysis, from `1000` to `32000`. gpt-oss models also spend it on hidden reasoning |
+| `GROQ_REASONING_EFFORT` | no (`low`) | `low`, `medium` or `high`. Only sent to `openai/gpt-oss-*` models |
+| `GEMINI_API_KEY` | only for AI features with Gemini | Your Google AI Studio key. Secret: only in your own `.env`. Without it the AI endpoints answer `NOT_CONFIGURED` |
 | `GEMINI_MODEL` | only for AI features | Gemini model name (the example uses `gemini-3.8-flash`; check the current list, names change) |
 | `GEMINI_TIMEOUT_MS` | no (`30000`) | How long one Gemini request may take, in milliseconds. Whole number from `1000` to `120000`; anything else stops the server from starting |
 | `TEST_MONGO_URI` | for `npm test` only | A test database whose name ends in `_test` (see section 8b) |
 
-If `MONGO_URI`, `JWT_SECRET` or a setting that is present but invalid is wrong, the server refuses to start and tells you exactly what to fix. A missing Gemini key or model is not an error: the rest of the app works and only the AI features are unavailable.
+If `MONGO_URI`, `JWT_SECRET` or a setting that is present but invalid is wrong, the server refuses to start and tells you exactly what to fix. A missing Groq or Gemini key is not an error: the rest of the app works and only the AI features are unavailable.
 
 ---
 
@@ -401,16 +417,98 @@ files running at the same time never delete each other's users.
 |---|---|---|
 | `api.test.js` | yes | Registration and login, the 401 on every investment endpoint, investment CRUD and validation, users being unable to touch each other's data, the 500-investment limit |
 | `portfolioAnalysis.test.js` | yes | The analysis endpoint with a **mocked** Gemini: success, login required, user isolation, missing profile, empty portfolio, every failure mode, privacy, rate limit, cancellation |
+| `portfolioAnalysisGroq.test.js` | yes | The same endpoint with a **mocked** Groq: the unchanged response contract, null amounts staying null, validation of the AI's answer, every Groq failure (timeout, 429, 5xx, 401/404, 413, schema mismatch, empty, refusal), no secrets in responses or logs, no retry, no fallback to Gemini, cancellation. Also the regression for the missing `timeHorizon`: a 15-year profile saved again after retaking the risk assessment, six recommendations, and Groq's `json_validate_failed` answer |
 | `investorProfileFields.test.js`, `riskAssessment.test.js`, `portfolioMetrics.test.js`, `portfolioParity.test.js` | no | Validators, risk scoring, portfolio metrics, prompt building, AI-answer validation, and agreement with the frontend's calculations |
 | `geminiService.test.js`, `geminiService.sdk.test.js` | no | The Gemini service with a mocked client, and with the real SDK against a local fake server |
+| `groqService.test.js`, `groqService.http.test.js`, `portfolioAnalysisSchema.test.js` | no | The Groq settings and service with a mocked `fetch` and over real HTTP against a local fake server; the strict JSON schema and the Groq prompt |
 
-No test needs a Gemini key or the internet, and none calls Google.
+No test needs a Groq or Gemini key or the internet, and none calls Groq or Google.
 
 The frontend has its own tests (portfolio maths and Investor Profile validation): run `npm test` in the project root.
 
 ---
 
-## 8c. The Gemini AI service (setup and checks)
+## 8c. The Groq AI service (the default provider: setup and checks)
+
+`services/groqService.js` is the one place that talks to Groq's chat completions API
+(`POST https://api.groq.com/openai/v1/chat/completions`). It uses Node's built-in `fetch`, so there is **no extra
+package**. (Groq's own SDK retries failed requests by itself. This feature must make exactly one attempt per
+click, so the plain request is used.) It contains no investor or portfolio logic.
+
+1. Create an API key at https://console.groq.com/keys.
+2. Add these to your own `backend/.env` (never to `.env.example`, never to Git, never to the frontend):
+   ```
+   AI_PROVIDER=groq
+   GROQ_API_KEY=your-key-here
+   GROQ_MODEL=openai/gpt-oss-20b
+   # optional
+   # GROQ_TIMEOUT_MS=30000
+   # GROQ_MAX_OUTPUT_TOKENS=5000
+   # GROQ_REASONING_EFFORT=low
+   ```
+   Restart the backend after editing `.env`. Model ids change: check https://console.groq.com/docs/models, and use a
+   model that supports **Structured Outputs** (https://console.groq.com/docs/structured-outputs). At the time of
+   writing `openai/gpt-oss-20b` and `openai/gpt-oss-120b` support the strict mode this project uses.
+3. The app still starts without a key. The AI endpoint then answers `NOT_CONFIGURED`.
+
+How the analysis uses Groq:
+
+* The answer's shape is enforced with a **strict JSON schema** (`utils/portfolioAnalysisSchema.js`): every field is
+  required, nothing else is allowed, and `suggestedAmount`, `suggestedPercentage`, `timeHorizon` and the monthly
+  `amount` / `percentage` may be `null`. The prompt tells the model to use `null` (never `0`) for "unknown".
+* The schema only shapes the answer. **The backend still validates every answer** (`utils/analysisValidator.js`):
+  allowed words, ranges, target percentages adding up to at most 100, monthly amounts within the recorded capacity,
+  and no monthly amounts when no capacity is recorded. An unusable answer is `ANALYSIS_INVALID` (502).
+* One request per analysis: no retries, no caching, no fallback to Gemini. If Groq is down the user sees the error
+  and can press the button again.
+* Groq errors map onto the same codes as before: 401/403 `AUTH_FAILED`, 404 or a retired model `MODEL_NOT_FOUND`,
+  429 `RATE_LIMITED`, timeouts `TIMEOUT`, 5xx or no connection `UNAVAILABLE`, an empty answer `EMPTY_RESPONSE`, a
+  refusal `BLOCKED`, Groq's "generated JSON does not match the schema" `ANALYSIS_INVALID`, and any other rejected
+  request (including 413 "request too large") `REQUEST_REJECTED`. The key, the prompt, the answer and investor data
+  are never logged or returned.
+
+**Limits to know about.** Groq limits requests and tokens per minute and per day for each model and account, and
+the free tier is small (check https://console.groq.com/docs/rate-limits and your own limits page). One analysis sends
+a few thousand tokens and may write up to `GROQ_MAX_OUTPUT_TOKENS`. If you see `REQUEST_REJECTED` with
+`HTTP 413` in the server log, or frequent `RATE_LIMITED`, lower `GROQ_MAX_OUTPUT_TOKENS` or `GROQ_REASONING_EFFORT`,
+wait, or move to a higher tier. `gpt-oss` models are reasoning models: if the answer comes back empty or cut off
+(`EMPTY_RESPONSE` / `ANALYSIS_INVALID`), raise `GROQ_MAX_OUTPUT_TOKENS` or use `GROQ_REASONING_EFFORT=low`.
+
+Checks:
+* `npm test` runs the Groq tests with a mocked `fetch` and a fake local server. They never call Groq.
+* `npm run smoke:groq` makes one REAL Groq call (one generic sentence, no user data).
+* `npm run smoke:groq-analysis` makes one REAL call with the full analysis prompt and the strict schema, for a
+  made-up investor (Aggressive, 15-year horizon, five made-up holdings). It prints, for every recommendation,
+  whether `timeHorizon` is present. Run it a few times by hand to judge how reliable your model and account are.
+
+**If the analysis fails with `ANALYSIS_INVALID` and the server log says `json_validate_failed`.** Groq checks the
+model's answer against the schema on its own servers and answers HTTP 400 when the model left a required key out (for
+example `missing properties: 'timeHorizon'`) or did not finish the JSON (`Failed to generate JSON`). The log line now
+ends with a content-free description of the rejected answer:
+
+| The log says | What happened | What to try |
+|---|---|---|
+| `Rejected output: N characters, complete valid JSON, K recommendations.` | The model finished but broke the schema (a missing key) | Press the button again (nothing is retried automatically). Set `GROQ_REASONING_EFFORT=medium`, or try `GROQ_MODEL=openai/gpt-oss-120b` |
+| `Rejected output: N characters, NOT valid JSON (probably cut off).` | The model ran out of output tokens (its hidden reasoning also uses them) | Raise `GROQ_MAX_OUTPUT_TOKENS`, or keep `GROQ_REASONING_EFFORT=low` |
+| `Rejected output: empty.` | The model wrote nothing usable | Same as above |
+
+Why `timeHorizon` can go missing, and what is done about it: the profile's `investmentHorizonYears` (your input, always
+sent correctly) is not the same thing as each recommendation's `timeHorizon` (a short phrase the AI writes). The schema
+requires the key on every recommendation (it may be `null`), and the prompt now says what it means, lists it before
+the long text fields, and demands all eight keys on every recommendation. If an answer ever arrives without it, the
+validator returns the property as `null` (never an invented value), so the frontend always receives it. A key that
+Groq itself rejects cannot be repaired by the backend: the answer never reaches it.
+
+**Token budget.** The Groq instructions are about 1,600 tokens and one analysis sends roughly 2,500 to 3,300 tokens in
+total for a small portfolio (more for a big one). The answer is limited to 5 observations, 5 recommendations and 5 monthly
+allocations. If your account has a small per-minute token limit and the log shows `HTTP 413 ... Requested N`, lower
+`GROQ_MAX_OUTPUT_TOKENS` (for example `4000`).
+
+To go back to Gemini, set `AI_PROVIDER=gemini` (and the `GEMINI_*` settings, section 8c-2) and restart.
+
+---
+
+## 8c-2. The Gemini AI service (setup and checks)
 
 `services/geminiService.js` is the one place that talks to Google's Gemini API (through the official
 `@google/genai` package). Later AI features call it; it contains no investor or portfolio logic itself.
@@ -447,8 +545,7 @@ Checks:
 ## 8d. Profile-based AI portfolio analysis (backend only)
 
 `POST /api/portfolio-analysis/profile-based` (login required, no body needed). It loads the logged-in
-user's Investor Profile and investments, calculates factual metrics on the server, asks Gemini (through
-`services/geminiService.js`) to assess how well the portfolio fits the profile, validates the JSON answer
+user's Investor Profile and investments, calculates factual metrics on the server, asks the AI provider (Groq by default, see section 8c; Gemini with `AI_PROVIDER=gemini`) to assess how well the portfolio fits the profile, validates the JSON answer
 and returns it. Nothing is saved and nothing is bought, sold or changed.
 
 Response sections:
@@ -467,16 +564,16 @@ Response sections:
     capacity (and `null` when none is recorded). `.percentage` is the share of the **monthly contribution**, adding up to at most 100.
 * `disclaimer`, `generatedAt` and `meta` (`model`, `latencyMs`).
 
-Privacy: Gemini receives profile choices, the age (not the date of birth), the monthly capacity, the metrics and
+Privacy: the AI provider receives profile choices, the age (not the date of birth), the monthly capacity, the metrics and
 anonymous holdings. It never receives your name, e-mail, ids, date of birth, investment names or notes.
 
 Errors come back as `{ code, message, retryable }`: `PROFILE_REQUIRED` (409), `ANALYSIS_INVALID` (502, the AI's answer
 was unusable), `TIMEOUT` (504), `RATE_LIMITED` (429), `UNAVAILABLE` (503), `BLOCKED` (422), `EMPTY_RESPONSE` (502),
 `AUTH_FAILED` (502), `MODEL_NOT_FOUND` (502), `NOT_CONFIGURED` (503). There are no automatic retries.
-Each logged-in user may request 10 analyses per 15 minutes. If the browser disconnects, the Gemini request is cancelled.
+Each logged-in user may request 10 analyses per 15 minutes. If the browser disconnects, the AI request is cancelled.
 
-The default Gemini time limit is 30 seconds (`GEMINI_TIMEOUT_MS`, see section 8c). If analyses return `TIMEOUT`,
-raise it, for example to `60000`.
+The default time limit is 30 seconds (`GROQ_TIMEOUT_MS` or `GEMINI_TIMEOUT_MS`). If analyses return `TIMEOUT`,
+raise it, for example to `60000`. The response format is the same whichever provider answered; only `meta.model` differs.
 
 ---
 
@@ -506,7 +603,7 @@ treats them as different sites and Lax cookies are not sent. Then:
 * Server-side validation; only strings are accepted, which blocks NoSQL operator injection
 * A unique index on `email`, so duplicates are impossible even for simultaneous requests
 * Generic login error; errors in production never reveal stack traces
-* AI: the Gemini key stays on the server and is stripped from errors; prompts and investor data are never logged; investor identity details are never sent to Gemini
+* AI: the Groq and Gemini keys stay on the server and are stripped from errors; prompts, answers and investor data are never logged; investor identity details are never sent to the AI provider
 
 Not included yet (planned for later milestones): password reset by email, email verification,
 account lockout, CSRF tokens, a shared rate-limit store for multiple servers.
@@ -524,8 +621,11 @@ account lockout, CSRF tokens, a shared rate-limit store for multiple servers.
 | Login works but refreshing logs you out | The cookie is not being saved: check `credentials: 'include'`, CORS and the `localhost` consistency above |
 | `429 Too many ...` | Rate limit reached. Wait, or restart the backend (counters live in memory) |
 | `Port 5000 is already in use` | Another program uses it. Change `PORT` in `backend/.env` (and `VITE_API_URL` in the frontend) |
-| AI answers `NOT_CONFIGURED` | `GEMINI_API_KEY` or `GEMINI_MODEL` is missing in `backend/.env` (restart the server after editing it) |
-| AI answers `MODEL_NOT_FOUND` / `AUTH_FAILED` | The model name is retired or misspelled, or the key is wrong. Check the model list and your key in Google AI Studio |
-| AI answers `TIMEOUT` | Raise `GEMINI_TIMEOUT_MS` (maximum `120000`) |
+| AI answers `NOT_CONFIGURED` | The key of the chosen provider is missing in `backend/.env`: `GROQ_API_KEY` (default provider) or `GEMINI_API_KEY` with `AI_PROVIDER=gemini` (restart the server after editing it) |
+| AI answers `MODEL_NOT_FOUND` / `AUTH_FAILED` | The model name is retired or misspelled, or the key is wrong. Check the model list and your key in the Groq console (or Google AI Studio) |
+| AI answers `TIMEOUT` | Raise `GROQ_TIMEOUT_MS` or `GEMINI_TIMEOUT_MS` (maximum `120000`) |
+| AI answers `RATE_LIMITED` or `REQUEST_REJECTED` (server log says HTTP 413) | Groq's per-minute or daily token limit for your account. Wait, lower `GROQ_MAX_OUTPUT_TOKENS`, or check https://console.groq.com/docs/rate-limits |
+| AI answers `EMPTY_RESPONSE` or `ANALYSIS_INVALID` with Groq | The server log tells you which: see the table in section 8c ("If the analysis fails with `ANALYSIS_INVALID`"). A cut-off answer needs a higher `GROQ_MAX_OUTPUT_TOKENS` or `GROQ_REASONING_EFFORT=low`; a complete answer with a missing key is a model mistake: press the button again, or try `GROQ_REASONING_EFFORT=medium` |
+| Server refuses to start: `AI_PROVIDER must be one of` | Use `groq` or `gemini` |
 | `npm install` warns about the Node version | The Gemini SDK needs Node 22 or newer (`node -v`) |
 | A red `401` line for `/auth/me` in the browser console when logged out | Normal: it is how the app learns you are not logged in |

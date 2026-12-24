@@ -36,6 +36,55 @@ export function geminiConfigProblems(gemini) {
   return []
 }
 
+// ---- Groq settings ---------------------------------------------------------------------------------
+// Also optional. GROQ_API_KEY is a secret: read here once, never logged, never sent to the browser.
+export const GROQ_DEFAULT_MODEL = 'openai/gpt-oss-20b'
+export const GROQ_DEFAULT_TIMEOUT_MS = 30_000
+export const GROQ_MIN_TIMEOUT_MS = 1_000
+export const GROQ_MAX_TIMEOUT_MS = 120_000
+// The most the model may write for ONE analysis. gpt-oss models also spend this budget on their (hidden) reasoning.
+export const GROQ_DEFAULT_MAX_OUTPUT_TOKENS = 5_000
+export const GROQ_MIN_MAX_OUTPUT_TOKENS = 1_000
+export const GROQ_MAX_MAX_OUTPUT_TOKENS = 32_000
+export const GROQ_REASONING_EFFORTS = ['low', 'medium', 'high']
+export const GROQ_DEFAULT_REASONING_EFFORT = 'low'
+
+// Which provider answers the profile-based analysis. Groq is the default; set AI_PROVIDER=gemini to use Gemini.
+export const AI_PROVIDERS = ['groq', 'gemini']
+export const DEFAULT_AI_PROVIDER = 'groq'
+
+// Reads the GROQ_* variables from an environment object (process.env by default). Separate so tests can try values.
+export function readGroqConfig(env = process.env) {
+  const text = (name) => String(env[name] ?? '').trim()
+  return {
+    apiKey: text('GROQ_API_KEY'),
+    model: text('GROQ_MODEL') || GROQ_DEFAULT_MODEL,
+    timeoutMs: text('GROQ_TIMEOUT_MS') === '' ? GROQ_DEFAULT_TIMEOUT_MS : Number(text('GROQ_TIMEOUT_MS')),
+    maxOutputTokens: text('GROQ_MAX_OUTPUT_TOKENS') === '' ? GROQ_DEFAULT_MAX_OUTPUT_TOKENS : Number(text('GROQ_MAX_OUTPUT_TOKENS')),
+    reasoningEffort: text('GROQ_REASONING_EFFORT').toLowerCase() || GROQ_DEFAULT_REASONING_EFFORT,
+  }
+}
+
+// Problems with the Groq settings that should stop the server from starting (an empty list = fine).
+// A MISSING key is not a problem here: the AI feature just says it is not configured.
+export function groqConfigProblems(groq) {
+  const problems = []
+  if (!Number.isInteger(groq.timeoutMs) || groq.timeoutMs < GROQ_MIN_TIMEOUT_MS || groq.timeoutMs > GROQ_MAX_TIMEOUT_MS) {
+    problems.push(`GROQ_TIMEOUT_MS must be a whole number of milliseconds between ${GROQ_MIN_TIMEOUT_MS} and ${GROQ_MAX_TIMEOUT_MS}.`)
+  }
+  if (!Number.isInteger(groq.maxOutputTokens) || groq.maxOutputTokens < GROQ_MIN_MAX_OUTPUT_TOKENS || groq.maxOutputTokens > GROQ_MAX_MAX_OUTPUT_TOKENS) {
+    problems.push(`GROQ_MAX_OUTPUT_TOKENS must be a whole number between ${GROQ_MIN_MAX_OUTPUT_TOKENS} and ${GROQ_MAX_MAX_OUTPUT_TOKENS}.`)
+  }
+  if (!GROQ_REASONING_EFFORTS.includes(groq.reasoningEffort)) {
+    problems.push(`GROQ_REASONING_EFFORT must be one of: ${GROQ_REASONING_EFFORTS.join(', ')}.`)
+  }
+  return problems
+}
+
+export function readAiProvider(env = process.env) {
+  return String(env.AI_PROVIDER ?? '').trim().toLowerCase() || DEFAULT_AI_PROVIDER
+}
+
 export const config = {
   nodeEnv,
   isProduction,
@@ -53,7 +102,9 @@ export const config = {
     // Secure cookies need HTTPS, so by default they are only switched on in production.
     secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : isProduction,
   },
+  aiProvider: readAiProvider(),
   gemini: readGeminiConfig(),
+  groq: readGroqConfig(),
 }
 
 // Checks that the important settings exist and look sensible.
@@ -83,7 +134,11 @@ export function validateEnv() {
     problems.push('COOKIE_SAME_SITE=none requires COOKIE_SECURE=true (and HTTPS). Browsers reject it otherwise.')
   }
 
+  if (!AI_PROVIDERS.includes(config.aiProvider)) {
+    problems.push(`AI_PROVIDER must be one of: ${AI_PROVIDERS.join(', ')}.`)
+  }
   problems.push(...geminiConfigProblems(config.gemini))
+  problems.push(...groqConfigProblems(config.groq))
 
   return problems
 }

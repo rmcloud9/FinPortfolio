@@ -24,8 +24,18 @@ function AllocationTooltip({ active, payload }) {
 // Donut chart plus a legend. Props:
 //   allocation: [{ name, percent, amount? }]   totalValue: number
 //   tag: small label in the card corner (pass null to hide it)
+//   title, subtitle, totalLabel: optional wording (the defaults are the Dashboard's)
+//   action: optional element shown in the card corner instead of the tag (for example a toggle)
 // When an item has no exact `amount` it is worked out from the percentage.
-function AssetAllocationChart({ allocation, totalValue, tag = 'Illustrative data' }) {
+function AssetAllocationChart({
+  allocation,
+  totalValue,
+  tag = 'Illustrative data',
+  title = 'Asset Allocation',
+  subtitle = 'Distribution across investment categories',
+  totalLabel = 'Total value',
+  action,
+}) {
   // Add a colour and the rupee amount to every category
   const items = allocation.map((item) => ({
     ...item,
@@ -36,11 +46,7 @@ function AssetAllocationChart({ allocation, totalValue, tag = 'Illustrative data
   const summary = items.map((item) => `${item.name} ${formatShare(item.percent)}`).join(', ')
 
   return (
-    <Panel
-      title="Asset Allocation"
-      subtitle="Distribution across investment categories"
-      tag={tag}
-    >
+    <Panel title={title} subtitle={subtitle} tag={tag} action={action}>
       <div className="allocation-chart" role="img" aria-label={`Asset allocation: ${summary}`}>
         <ResponsiveContainer width="100%" height={220}>
           <PieChart>
@@ -62,7 +68,7 @@ function AssetAllocationChart({ allocation, totalValue, tag = 'Illustrative data
 
         {/* The total sits in the hole of the donut */}
         <div className="allocation-center">
-          <span className="allocation-center-label">Total value</span>
+          <span className="allocation-center-label">{totalLabel}</span>
           <span className="allocation-center-value">{formatCurrency(totalValue)}</span>
         </div>
       </div>

@@ -1,0 +1,558 @@
+/* AI Portfolio Analysis page. Reuses the app's colours, Panel, SummaryCard and chart styles. */
+
+/* ---------- toolbar and buttons ---------- */
+.ai-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ai-toolbar-text {
+  font-size: 14px;
+  color: var(--text-subtle);
+}
+
+.ai-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.ai-button--primary {
+  color: #ffffff;
+  background: var(--emerald);
+  border-color: var(--emerald);
+}
+
+.ai-button--primary:hover:not(:disabled) {
+  background: var(--emerald-dark);
+  border-color: var(--emerald-dark);
+}
+
+.ai-button--secondary {
+  color: var(--forest);
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.ai-button--secondary:hover {
+  background: var(--sage);
+}
+
+.ai-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@keyframes ai-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ai-spin {
+  animation: ai-spin 1.1s linear infinite;
+}
+
+/* ---------- chips (small coloured labels) ---------- */
+.ai-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  border-radius: 8px;
+}
+
+.ai-chip--large {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.ai-chip--positive { color: var(--forest); background: var(--sage); }
+.ai-chip--caution { color: #7a5a1e; background: rgba(232, 184, 109, 0.28); }
+.ai-chip--negative { color: var(--error-text); background: rgba(198, 91, 85, 0.12); }
+.ai-chip--info { color: #3a5f78; background: rgba(77, 131, 165, 0.14); }
+.ai-chip--neutral { color: var(--text-subtle); background: var(--bg); }
+
+/* ---------- text ---------- */
+.ai-summary {
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ai-divider {
+  height: 1px;
+  margin: 20px 0 16px;
+  background: var(--border);
+}
+
+.ai-subheading {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ai-body {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-subtle);
+  overflow-wrap: anywhere;
+}
+
+.ai-empty {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+
+/* ---------- notes (information the app could not calculate) ---------- */
+.ai-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: -8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #7a5a1e;
+  background: rgba(232, 184, 109, 0.16);
+  border-radius: var(--radius-control);
+}
+
+.ai-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ai-note--inline {
+  margin-top: 12px;
+}
+
+.ai-inline-link {
+  color: var(--emerald);
+  font-weight: 500;
+}
+
+/* ---------- layout ---------- */
+.ai-row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.ai-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+
+.ai-card-grid--wide {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+
+.ai-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px;
+  background: var(--bg);
+  border-radius: 12px;
+}
+
+.ai-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ai-card-title {
+  margin: 10px 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ai-card-label {
+  margin: 12px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ai-horizon {
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--forest);
+}
+
+/* ---------- allocation ---------- */
+.ai-allocation {
+  min-width: 0;
+}
+
+.ai-allocation-corner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ai-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 3px;
+  background: var(--bg);
+  border-radius: var(--radius-control);
+}
+
+.ai-toggle-button {
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-subtle);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ai-toggle-button[aria-pressed='true'] {
+  color: var(--forest);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(18, 60, 50, 0.1);
+}
+
+/* ---------- investor profile facts ---------- */
+.ai-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+}
+
+.ai-fact dt {
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+.ai-fact dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ai-fact .ai-fact-empty {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* ---------- recommendations ---------- */
+.ai-definitions {
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+
+.ai-definitions summary {
+  width: fit-content;
+  font-weight: 500;
+  color: var(--emerald);
+  cursor: pointer;
+}
+
+.ai-definitions p {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.ai-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.ai-figure dt {
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+.ai-figure dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+/* ---------- monthly plan ---------- */
+.ai-capacity strong {
+  color: var(--text);
+}
+
+.ai-plan {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-plan-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.ai-plan-row .ai-card-title {
+  margin-top: 0;
+}
+
+.ai-plan-main {
+  min-width: 0;
+}
+
+.ai-plan-figures {
+  display: flex;
+  flex-shrink: 0;
+  gap: 24px;
+  margin: 0;
+}
+
+.ai-plan-figures dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--text);
+}
+
+.ai-plan-figures dt {
+  font-size: 12px;
+  text-align: right;
+  color: var(--text-subtle);
+}
+
+.ai-plan-explanation {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- missing information ---------- */
+.ai-missing {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-missing li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ai-missing svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--info);
+}
+
+/* ---------- empty portfolio ---------- */
+.ai-empty-portfolio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+
+.ai-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  color: var(--emerald);
+  background: var(--sage);
+  border-radius: 14px;
+}
+
+/* ---------- footer ---------- */
+.ai-footer {
+  padding: 0 4px;
+}
+
+.ai-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+
+.ai-disclaimer svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.ai-meta {
+  margin-top: 6px;
+  padding-left: 24px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ---------- loading and error ---------- */
+.ai-loading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  color: var(--emerald);
+}
+
+.ai-loading svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ai-loading-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ai-loading-text {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+
+.ai-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@keyframes ai-shimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.ai-skeleton {
+  background: var(--sage);
+  border-radius: var(--radius-card);
+  opacity: 0.6;
+  animation: ai-shimmer 1.6s ease-in-out infinite;
+}
+
+.ai-skeleton--card { height: 112px; }
+.ai-skeleton--block { height: 180px; }
+
+.ai-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--error-text);
+  background: rgba(198, 91, 85, 0.1);
+  border-radius: var(--radius-control);
+}
+
+.ai-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.ai-error--guidance {
+  color: #3a5f78;
+  background: rgba(77, 131, 165, 0.12);
+}
+
+.ai-error-note {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1180px) {
+  .ai-row { grid-template-columns: minmax(0, 1fr); }
+  .ai-skeleton-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .ai-facts { grid-template-columns: minmax(0, 1fr); }
+  .ai-plan-row { flex-direction: column; gap: 8px; }
+  .ai-plan-figures { gap: 20px; }
+  .ai-plan-figures dd, .ai-plan-figures dt { text-align: left; }
+  .ai-toolbar .ai-button { width: 100%; }
+  .ai-skeleton-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .ai-card { padding: 16px; }
+  .ai-summary { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-spin, .ai-skeleton { animation: none; }
+}

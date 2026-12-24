@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Briefcase,
   SlidersHorizontal,
+  ChartPie,
   TrendingUp,
   FileText,
   UserRound,
@@ -19,6 +20,7 @@ import './DashboardSidebar.css'
 const NAV_ITEMS = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
   { label: 'My Portfolio', icon: Briefcase, to: '/portfolio' },
+  { label: 'AI Portfolio Analysis', icon: ChartPie, to: '/ai-portfolio-analysis' },
   { label: 'Portfolio Optimization', icon: SlidersHorizontal },
   { label: 'Performance Tracking', icon: TrendingUp },
   { label: 'Documents', icon: FileText },

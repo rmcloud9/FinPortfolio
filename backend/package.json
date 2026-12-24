@@ -9,7 +9,9 @@
     "dev": "node --watch server.js",
     "start": "node server.js",
     "test": "node --test",
-    "smoke:gemini": "node scripts/gemini-smoke.js"
+    "smoke:gemini": "node scripts/gemini-smoke.js",
+    "smoke:groq": "node scripts/groq-smoke.js",
+    "smoke:groq-analysis": "node scripts/groq-analysis-smoke.js"
   },
   "engines": {
     "node": ">=22"
