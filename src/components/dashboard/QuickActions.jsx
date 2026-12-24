@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
-import { Plus, SlidersHorizontal, Upload, ArrowRight } from 'lucide-react'
+import { Plus, ChartPie, Upload, ArrowRight } from 'lucide-react'
 import Panel from './Panel'
+import { CURRENT_PROFILE_ANALYSIS_PATH } from '../../utils/sidebarNavigation'
 import './QuickActions.css'
 
 // An action with a `to` address is a working link; the others are planned features.
 const ACTIONS = [
   { title: 'Add Investment', description: 'Record a new holding in your portfolio.', icon: Plus, to: '/portfolio' },
-  { title: 'Optimize Portfolio', description: 'Review a suggested allocation for your goals.', icon: SlidersHorizontal },
+  { title: 'Portfolio Analysis', description: 'See how your portfolio fits your investor profile.', icon: ChartPie, to: CURRENT_PROFILE_ANALYSIS_PATH },
   { title: 'Upload Document', description: 'Store statements and investment documents.', icon: Upload },
 ]
 

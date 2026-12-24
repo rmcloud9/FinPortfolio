@@ -1,13 +1,13 @@
-import { Target, PieChart, TrendingUp, FileText } from 'lucide-react'
+import { Briefcase, Target, ChartPie, Files } from 'lucide-react'
 import Logo from './Logo'
 import PortfolioIllustration from './PortfolioIllustration'
 import './BrandPanel.css'
 
 const FEATURES = [
-  { label: 'Financial Planning', icon: Target },
-  { label: 'Portfolio Optimization', icon: PieChart },
-  { label: 'Performance Tracking', icon: TrendingUp },
-  { label: 'Document Management', icon: FileText },
+  { label: 'Portfolio Management', icon: Briefcase },
+  { label: 'Investor Profiling', icon: Target },
+  { label: 'Portfolio Analysis', icon: ChartPie },
+  { label: 'Document Management', icon: Files },
 ]
 
 function BrandPanel() {
@@ -18,7 +18,7 @@ function BrandPanel() {
       <div className="brand-body">
         <h1 className="brand-heading">Financial Portfolio Management</h1>
         <p className="brand-description">
-          Plan, manage and optimize your financial future with intelligent financial insights.
+          Plan, manage and analyze your portfolio with intelligent financial insights.
         </p>
         <div className="brand-illustration">
           <PortfolioIllustration />

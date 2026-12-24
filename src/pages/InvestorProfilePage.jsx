@@ -29,7 +29,7 @@ function InvestorProfilePage() {
   return (
     <DashboardLayout
       title="Investor Profile"
-      description="Your goals and comfort with risk. This prepares you for portfolio optimization later."
+      description="Your goals and comfort with risk. Portfolio Analysis uses this profile to assess your investments."
     >
       <Notice message={notice} onDismiss={() => setNotice('')} />
 

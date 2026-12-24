@@ -34,7 +34,7 @@ function InvestorProfileCard({ profile, isLoading, error, onRetry }) {
       <Panel title="Investor Profile">
         <div className="profile-card-prompt">
           <p className="profile-card-text">
-            Complete your investor profile to prepare for personalized portfolio optimization.
+            Complete your investor profile to receive a personalized portfolio analysis.
           </p>
           <Link className="profile-card-link" to="/investor-profile">
             Complete your profile

@@ -141,8 +141,8 @@ function InvestorProfileSummary({ profile, onEdit, onRetake }) {
       </Panel>
 
       <p className="profile-footnote">
-        These are your general preferences. Portfolio optimization is not available yet. When it is, you will be
-        able to try different investment amounts and durations without changing this profile.
+        These are your general preferences. Portfolio Analysis uses them, together with your investments, to
+        assess how well your portfolio fits you.
       </p>
     </>
   )
