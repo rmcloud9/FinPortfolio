@@ -414,6 +414,29 @@ describe('the API request', () => {
     })
   })
 
+  it('regenerate: false (or no option) sends no body, so the backend may answer from its saved analysis', async () => {
+    for (const args of [undefined, {}, { regenerate: false }]) {
+      await withFetch(answer(200, { ok: true }), async (calls) => {
+        await mod.service.requestProfileAnalysis(args)
+        assert.equal(calls[0].options.body, undefined)
+        assert.equal(calls[0].options.method, 'POST')
+      })
+    }
+  })
+
+  it('regenerate: true sends { "regenerate": true } as JSON, still with the login cookie and no user id', async () => {
+    await withFetch(answer(200, { ok: true }), async (calls) => {
+      const controller = new AbortController()
+      await mod.service.requestProfileAnalysis({ signal: controller.signal, regenerate: true })
+      assert.match(calls[0].url, /\/api\/portfolio-analysis\/profile-based$/)
+      assert.equal(calls[0].options.method, 'POST')
+      assert.equal(calls[0].options.credentials, 'include')
+      assert.equal(calls[0].options.body, '{"regenerate":true}')
+      assert.equal(calls[0].options.headers['Content-Type'], 'application/json')
+      assert.equal(calls[0].options.signal, controller.signal)
+    })
+  })
+
   it('keeps the backend error code and retryable flag on the error', async () => {
     await withFetch(answer(409, { code: 'PROFILE_REQUIRED', message: 'Complete your profile.', retryable: false }), async () => {
       const error = await mod.service.requestProfileAnalysis().then(() => assert.fail('should fail'), (e) => e)

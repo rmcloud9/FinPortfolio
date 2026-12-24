@@ -9,9 +9,9 @@ const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms))
 // A fake request we can finish by hand
 function fakeRequest() {
   const calls = []
-  const request = (signal) =>
+  const request = (signal, options) =>
     new Promise((resolve, reject) => {
-      const call = { signal, resolve, reject }
+      const call = { signal, options, resolve, reject }
       calls.push(call)
       signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
     })
@@ -138,6 +138,42 @@ describe('analysis request controller', () => {
     unsubscribe()
     controller.regenerate()
     assert.equal(notified, 2)
+  })
+
+  it('opening the page lets the backend use its saved analysis; only Regenerate asks to skip it', async () => {
+    const { request, calls } = fakeRequest()
+    const controller = createAnalysisController(request)
+    controller.attach()
+    assert.deepEqual(calls[0].options, { regenerate: false }, 'the automatic request accepts a saved analysis')
+    calls[0].resolve({ n: 1 })
+    await tick()
+    controller.regenerate()
+    assert.deepEqual(calls[1].options, { regenerate: true }, 'the button always asks for a fresh analysis')
+  })
+
+  it('React Strict Mode attaching twice never turns the automatic request into a regeneration', () => {
+    const { request, calls } = fakeRequest()
+    const controller = createAnalysisController(request)
+    const detach = controller.attach()
+    detach()
+    controller.attach()
+    assert.equal(calls.length, 1)
+    assert.deepEqual(calls[0].options, { regenerate: false })
+  })
+
+  it('"Try again" after an error is a regeneration, and the earlier analysis stays on screen meanwhile', async () => {
+    const { request, calls } = fakeRequest()
+    const controller = createAnalysisController(request)
+    controller.attach()
+    calls[0].resolve({ n: 1 })
+    await tick()
+    controller.regenerate()
+    calls[1].reject(new Error('boom'))
+    await tick()
+    assert.equal(controller.getState().status, 'error')
+    assert.deepEqual(controller.getState().data, { n: 1 }, 'a failed regeneration keeps the last good analysis')
+    controller.regenerate()
+    assert.deepEqual(calls[2].options, { regenerate: true })
   })
 
   it('the state object only changes when something changes (needed by React)', () => {

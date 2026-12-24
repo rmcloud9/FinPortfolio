@@ -61,21 +61,23 @@ backend/
 ├── models/
 │   ├── User.js                User schema; hashes the password before saving; comparePassword(); hides the hash
 │   ├── Investment.js          Investment schema (owner, name, type, amounts, date...) and the five asset types
-│   └── InvestorProfile.js     One profile per user: goal, risk answers + score, horizon, liquidity, experience, optional fields
+│   ├── InvestorProfile.js     One profile per user: goal, risk answers + score, horizon, liquidity, experience, optional fields
+│   └── AnalysisCache.js       The user's latest successful AI analysis (one per user): fingerprint, result, 24-hour expiry
 ├── controllers/
 │   ├── authController.js      register, login, me, logout: the actual logic of each endpoint
 │   ├── investmentController.js  list, create, read, update, delete investments (always scoped to the logged-in user)
 │   ├── investorProfileController.js  get and save (create or update) the logged-in user's Investor Profile
-│   └── portfolioAnalysisController.js  Profile-based analysis: loads the user's own data, cancels if the client disconnects
+│   └── portfolioAnalysisController.js  Profile-based analysis: loads the user's own data, answers from the saved analysis when nothing changed, otherwise generates and saves
 ├── routes/
 │   ├── authRoutes.js          Connects URLs (/register, /login...) to controllers and middleware
 │   ├── investmentRoutes.js    Investment URLs; every one requires login; rejects malformed ids
 │   ├── investorProfileRoutes.js  GET and PUT /api/investor-profile; both require login
-│   └── portfolioAnalysisRoutes.js  POST /api/portfolio-analysis/profile-based: login, then the per-user limiter
+│   └── portfolioAnalysisRoutes.js  POST /api/portfolio-analysis/profile-based: login, saved-analysis check, then the per-user limiter, then generation
 ├── services/
 │   ├── groqService.js         Reusable Groq client (native fetch, one attempt): prompt in, text out, errors turned into GroqError codes
 │   ├── geminiService.js       Reusable Gemini (Google AI) client: prompt in, text out, errors turned into GeminiError codes
-│   └── profileAnalysisService.js  Profile-based analysis: metrics -> prompt -> chosen provider (Groq or Gemini) -> validated JSON
+│   ├── profileAnalysisService.js  Profile-based analysis: metrics -> prompt -> chosen provider (Groq or Gemini) -> validated JSON
+│   └── analysisCacheService.js  Finds and saves the user's saved analysis (24-hour lifetime); a cache problem never breaks the analysis
 ├── middleware/
 │   ├── authMiddleware.js      `protect`: verifies the cookie's JWT and loads the user for protected routes
 │   ├── rateLimiter.js         Rate limits: per IP for the API, logins and sign-ups; per user for AI analysis
@@ -88,6 +90,7 @@ backend/
 │   ├── portfolioMetrics.js    Factual portfolio numbers: totals, returns, allocation, concentration (never invents missing values)
 │   ├── portfolioAnalysisPrompt.js  What is sent to the AI (profile context, anonymous holdings) and the instructions (Gemini and Groq versions)
 │   ├── portfolioAnalysisSchema.js  The strict JSON schema Groq must follow (every field required, nullable amounts and percentages)
+│   ├── analysisFingerprint.js  SHA-256 fingerprint of the profile and investment inputs the analysis is based on (decides if the saved analysis is still valid)
 │   └── analysisValidator.js   Checks the AI's JSON answer; defines what each percentage and amount means
 ├── scripts/
 │   ├── groq-smoke.js          Optional real-API check: `npm run smoke:groq` (generic prompt, no user data)
@@ -105,6 +108,9 @@ backend/
 │   ├── groqService.http.test.js  Same service over real HTTP against a local fake server (no internet, no key)
 │   ├── portfolioAnalysisSchema.test.js  The strict JSON schema and the Groq prompt (no database)
 │   ├── portfolioAnalysisGroq.test.js  Analysis endpoint with Groq: test database + MOCKED Groq
+│   ├── analysisFingerprint.test.js  The fingerprint: what changes it and what must not (no database)
+│   ├── analysisCache.test.js  Saved analysis: first request, hits, invalidation, expiry, Regenerate, failures, user isolation (test database + MOCKED Groq)
+│   ├── analysisCacheLimits.test.js  Saved analysis: rate limit counts only generations, cache problems never break the analysis (test database + MOCKED Groq)
 │   └── portfolioAnalysis.test.js  Analysis endpoint tests: test database + MOCKED Gemini
 ├── .env.example               Template for your secret settings (safe to commit)
 ├── .gitignore                 Keeps .env and node_modules out of Git
@@ -222,7 +228,7 @@ All responses are JSON. Errors look like `{ "message": "...", "errors": { "field
 | DELETE | `/api/investments/:id` | **yes** | Delete an investment |
 | GET | `/api/investor-profile` | **yes** | The logged-in user's Investor Profile (`{ "profile": null }` until one is saved) |
 | PUT | `/api/investor-profile` | **yes** | Create or update the Investor Profile (the server calculates the risk score and category) |
-| POST | `/api/portfolio-analysis/profile-based` | **yes** | Generate an AI analysis of the portfolio against the Investor Profile (nothing is saved) |
+| POST | `/api/portfolio-analysis/profile-based` | **yes** | The AI analysis of the portfolio against the Investor Profile: the saved one when nothing changed, otherwise a new one (body `{ "regenerate": true }` always makes a new one) |
 
 ### `GET /api/health`
 `200` when MongoDB is connected, `503` otherwise.
@@ -339,8 +345,8 @@ One profile per user, always the logged-in user's own: no id appears in the URL 
 
 ### Profile-based portfolio analysis (requires the login cookie)
 
-`POST /api/portfolio-analysis/profile-based` needs no body. Details, the response shape and the error codes are in
-section 8d.
+`POST /api/portfolio-analysis/profile-based` needs no body (optional: `{ "regenerate": true }`). Details, the saved-analysis
+rules, the response shape and the error codes are in section 8d.
 
 ---
 
@@ -418,6 +424,8 @@ files running at the same time never delete each other's users.
 | `api.test.js` | yes | Registration and login, the 401 on every investment endpoint, investment CRUD and validation, users being unable to touch each other's data, the 500-investment limit |
 | `portfolioAnalysis.test.js` | yes | The analysis endpoint with a **mocked** Gemini: success, login required, user isolation, missing profile, empty portfolio, every failure mode, privacy, rate limit, cancellation |
 | `portfolioAnalysisGroq.test.js` | yes | The same endpoint with a **mocked** Groq: the unchanged response contract, null amounts staying null, validation of the AI's answer, every Groq failure (timeout, 429, 5xx, 401/404, 413, schema mismatch, empty, refusal), no secrets in responses or logs, no retry, no fallback to Gemini, cancellation. Also the regression for the missing `timeHorizon`: a 15-year profile saved again after retaking the risk assessment, six recommendations, and Groq's `json_validate_failed` answer |
+| `analysisCache.test.js`, `analysisCacheLimits.test.js` | yes | The saved analysis with a **mocked** Groq: the first request generates and saves; an identical request is answered from the saved copy with no AI call; profile, date of birth, retirement age, capacity and every investment change invalidate it; reordering investments and editing names or notes do not; expiry; Regenerate bypasses it; failed generations never overwrite it; users are isolated; saved answers use no rate-limit quota and forced regenerations stay limited; a database problem in the cache never breaks the analysis |
+| `analysisFingerprint.test.js` | no | The fingerprint: same inputs and any investment order give the same value; every relevant field changes it; ids, timestamps, names, notes and quantity do not |
 | `investorProfileFields.test.js`, `riskAssessment.test.js`, `portfolioMetrics.test.js`, `portfolioParity.test.js` | no | Validators, risk scoring, portfolio metrics, prompt building, AI-answer validation, and agreement with the frontend's calculations |
 | `geminiService.test.js`, `geminiService.sdk.test.js` | no | The Gemini service with a mocked client, and with the real SDK against a local fake server |
 | `groqService.test.js`, `groqService.http.test.js`, `portfolioAnalysisSchema.test.js` | no | The Groq settings and service with a mocked `fetch` and over real HTTP against a local fake server; the strict JSON schema and the Groq prompt |
@@ -546,7 +554,39 @@ Checks:
 
 `POST /api/portfolio-analysis/profile-based` (login required, no body needed). It loads the logged-in
 user's Investor Profile and investments, calculates factual metrics on the server, asks the AI provider (Groq by default, see section 8c; Gemini with `AI_PROVIDER=gemini`) to assess how well the portfolio fits the profile, validates the JSON answer
-and returns it. Nothing is saved and nothing is bought, sold or changed.
+and returns it. Nothing is bought, sold or changed, and your profile and investments are never modified. The only thing
+saved is the analysis itself (next section).
+
+### Saved analysis (cache)
+
+So that opening the page again does not pay for another AI call, the latest **successful** analysis of each user is saved in
+MongoDB (collection `analysiscaches`, one document per user, no extra service needed).
+
+```
+open the page  ->  load profile + investments  ->  fingerprint (SHA-256)
+   same fingerprint and younger than 24 hours?  yes -> return the saved analysis (no AI call, no quota used)
+                                                no  -> rate limit -> AI -> validate -> save -> return
+"Regenerate Analysis" (body { "regenerate": true })  ->  skips the check, always generates, then saves
+```
+
+* **What the fingerprint contains** (only what the analysis really reads): risk tolerance and score, goal, investment
+  horizon, liquidity needs, experience, date of birth, retirement age, monthly capacity, and for each investment its asset
+  type, invested amount, current value and date. The investments are sorted first, so their order does not matter.
+* **What it ignores:** database ids and `createdAt` / `updatedAt`, an investment's name, quantity and notes, and the raw risk
+  answers (only the score and tolerance calculated from them count).
+* **When a saved analysis is NOT used:** any change to the fields above (add, edit or delete an investment, change the profile),
+  more than 24 hours since it was generated, or `regenerate: true`. Nothing is generated in the background after a change:
+  the new analysis is made the next time the user asks for it.
+* **Failures:** a failed, cut-off or invalid AI answer is never saved. A failed regeneration leaves the previous saved analysis
+  untouched, and a changed profile whose generation fails returns the error, never the outdated analysis.
+* **Users are isolated:** the entry is looked up by the logged-in user's id, taken from the login cookie, never from the request.
+* **Rate limit:** only real generations count towards the 10 per 15 minutes. Saved answers are free, and they can still be
+  opened when the quota is used up. Forced regenerations are counted.
+* **Where it came from:** the response body is identical either way. The response header `X-Analysis-Source` is `cache` or
+  `generated` (visible in the browser's developer tools, Network tab). `generatedAt` is when the analysis was originally made.
+* **If the database has a problem with the cache,** the analysis is simply generated as before (the problem is logged by name only).
+* **Limits worth knowing:** switching `AI_PROVIDER` or the model does not invalidate a saved analysis (use Regenerate). The age and
+  "months held" in the analysis are as of the day it was generated, which the 24-hour lifetime keeps current enough.
 
 Response sections:
 
@@ -570,7 +610,7 @@ anonymous holdings. It never receives your name, e-mail, ids, date of birth, inv
 Errors come back as `{ code, message, retryable }`: `PROFILE_REQUIRED` (409), `ANALYSIS_INVALID` (502, the AI's answer
 was unusable), `TIMEOUT` (504), `RATE_LIMITED` (429), `UNAVAILABLE` (503), `BLOCKED` (422), `EMPTY_RESPONSE` (502),
 `AUTH_FAILED` (502), `MODEL_NOT_FOUND` (502), `NOT_CONFIGURED` (503). There are no automatic retries.
-Each logged-in user may request 10 analyses per 15 minutes. If the browser disconnects, the AI request is cancelled.
+Each logged-in user may generate 10 analyses per 15 minutes (saved analyses are not counted). If the browser disconnects, the AI request is cancelled and nothing is saved.
 
 The default time limit is 30 seconds (`GROQ_TIMEOUT_MS` or `GEMINI_TIMEOUT_MS`). If analyses return `TIMEOUT`,
 raise it, for example to `60000`. The response format is the same whichever provider answered; only `meta.model` differs.

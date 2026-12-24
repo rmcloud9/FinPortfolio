@@ -25,12 +25,13 @@ const { connectDB } = await import('../config/db.js')
 const { default: User } = await import('../models/User.js')
 const { default: Investment } = await import('../models/Investment.js')
 const { default: InvestorProfile } = await import('../models/InvestorProfile.js')
+const { default: AnalysisCache } = await import('../models/AnalysisCache.js')
 const { config } = await import('../config/env.js')
 const { generateToken } = await import('../utils/generateToken.js')
 const { analysisRateLimitKey, analysisLimiter } = await import('../middleware/rateLimiter.js')
 const { protect } = await import('../middleware/authMiddleware.js')
 const { default: analysisRouter } = await import('../routes/portfolioAnalysisRoutes.js')
-const { analyseProfileBased } = await import('../controllers/portfolioAnalysisController.js')
+const { analyseProfileBased, loadAnalysisInputs } = await import('../controllers/portfolioAnalysisController.js')
 const { createGeminiService } = await import('../services/geminiService.js')
 const { setGeminiServiceForTests } = await import('../services/profileAnalysisService.js')
 
@@ -118,6 +119,7 @@ async function removeTestData() {
   const ids = users.map((u) => u._id)
   await Investment.deleteMany({ user: { $in: ids } })
   await InvestorProfile.deleteMany({ user: { $in: ids } })
+  await AnalysisCache.deleteMany({ user: { $in: ids } })
   await User.deleteMany({ _id: { $in: ids } })
 }
 
@@ -147,6 +149,8 @@ beforeEach(() => {
 })
 
 const URL = '/portfolio-analysis/profile-based'
+// Asking to regenerate skips the saved analysis, so every call really reaches the (mocked) AI and the rate limiter
+const FORCE = { regenerate: true }
 const promptOf = (call) => String(call.contents)
 
 describe('access control', () => {
@@ -256,7 +260,7 @@ describe('a successful analysis', () => {
     assert.ok(!('portfolioMetrics' in result.body.analysis) && !('facts' in result.body.analysis))
   })
 
-  it('persists nothing: no analysis is stored and investments and profile are unchanged', async () => {
+  it('changes none of the user\'s data: the only thing stored is the saved analysis (the cache entry)', async () => {
     const user = await userWithProfile('nopersist')
     await addInvestment(user, { investedAmount: 1234, currentValue: 2345 })
     const before = { investments: await Investment.find({ user: user.id }).lean(), profile: await InvestorProfile.findOne({ user: user.id }).lean() }
@@ -264,7 +268,8 @@ describe('a successful analysis', () => {
     const after = { investments: await Investment.find({ user: user.id }).lean(), profile: await InvestorProfile.findOne({ user: user.id }).lean() }
     assert.deepEqual(after, before)
     const collections = (await mongoose.connection.db.listCollections().toArray()).map((c) => c.name)
-    assert.ok(!collections.some((name) => /analys/i.test(name)), 'no analysis collection')
+    assert.deepEqual(collections.filter((name) => /analys/i.test(name)), ['analysiscaches'], 'the saved analysis is the only analysis data')
+    assert.equal(await AnalysisCache.countDocuments({ user: user.id }), 1)
   })
 })
 
@@ -443,9 +448,9 @@ describe('rate limit', () => {
     const heavy = await userWithProfile('heavy')
     const other = await userWithProfile('other')
     let lastStatus
-    for (let i = 0; i < 10; i += 1) lastStatus = (await request('POST', URL, { cookie: heavy.cookie })).status
+    for (let i = 0; i < 10; i += 1) lastStatus = (await request('POST', URL, { cookie: heavy.cookie, body: FORCE })).status
     assert.equal(lastStatus, 200)
-    const blocked = await request('POST', URL, { cookie: heavy.cookie })
+    const blocked = await request('POST', URL, { cookie: heavy.cookie, body: FORCE })
     assert.equal(blocked.status, 429)
     assert.match(blocked.body.message, /wait a few minutes/i)
     assert.equal((await request('POST', URL, { cookie: other.cookie })).status, 200)
@@ -453,13 +458,13 @@ describe('rate limit', () => {
 })
 
 describe('rate limiter: key and order', () => {
-  it('the route runs login (protect) first, then the analysis limiter, then the handler', () => {
+  it('the route runs login (protect) first, then the input loader (saved analysis), then the analysis limiter, then the handler', () => {
     const layers = analysisRouter.stack
     assert.equal(layers[0].handle, protect, 'authentication is the first middleware of the router')
     const route = layers.find((layer) => layer.route)?.route
     assert.equal(route.path, '/profile-based')
     assert.deepEqual(Object.keys(route.methods), ['post'])
-    assert.deepEqual(route.stack.map((layer) => layer.handle), [analysisLimiter, analyseProfileBased])
+    assert.deepEqual(route.stack.map((layer) => layer.handle), [loadAnalysisInputs, analysisLimiter, analyseProfileBased])
   })
 
   it('counts per authenticated user id, never from anything the client sends', () => {
@@ -486,8 +491,8 @@ describe('rate limiter: key and order', () => {
       assert.equal(result.status, 401)
     }
     assert.equal(calls.length, 0, 'no Gemini call was made for any of them')
-    for (let i = 0; i < 10; i += 1) assert.equal((await request('POST', URL, { cookie: victim.cookie })).status, 200, `victim request ${i + 1}`)
-    assert.equal((await request('POST', URL, { cookie: victim.cookie })).status, 429)
+    for (let i = 0; i < 10; i += 1) assert.equal((await request('POST', URL, { cookie: victim.cookie, body: FORCE })).status, 200, `victim request ${i + 1}`)
+    assert.equal((await request('POST', URL, { cookie: victim.cookie, body: FORCE })).status, 429)
   })
 })
 
@@ -552,19 +557,30 @@ describe('cancellation when the client disconnects', () => {
     assert.equal(seen.signal.aborted, false)
   })
 
+  // Runs the two handlers the way Express does: the loader first, and the generator when the loader calls next()
+  const runBoth = (req, res) => {
+    const state = { generating: null }
+    const loading = loadAnalysisInputs(req, res, () => { state.generating = analyseProfileBased(req, res) })
+    return { loading, state }
+  }
+  const fakeResponse = (extra = {}) => Object.assign(new EventEmitter(), { writableFinished: false, locals: {}, set() { return this }, ...extra })
+
   it('a disconnect while the database is still being read stops the call before it starts', async () => {
     const user = await userWithProfile('early')
-    const res = Object.assign(new EventEmitter(), { writableFinished: false })
-    const pending = analyseProfileBased({ user: { _id: user.id } }, res)
+    const res = fakeResponse()
+    const { loading, state } = runBoth({ user: { _id: user.id } }, res)
     res.emit('close') // the client left before Gemini was even asked
-    await assert.rejects(pending, (error) => error.name === 'GeminiError' && error.code === 'CANCELLED')
+    await loading
+    await assert.rejects(state.generating, (error) => error.name === 'GeminiError' && error.code === 'CANCELLED')
     assert.equal(calls.length, 0, 'Gemini was never called')
   })
 
   it('a response that finished writing is never treated as a disconnect', async () => {
     const user = await userWithProfile('finished')
-    const res = Object.assign(new EventEmitter(), { writableFinished: false, json() { this.writableFinished = true; this.emit('close') } })
-    await analyseProfileBased({ user: { _id: user.id } }, res)
+    const res = fakeResponse({ json() { this.writableFinished = true; this.emit('close') } })
+    const { loading, state } = runBoth({ user: { _id: user.id } }, res)
+    await loading
+    await state.generating
     assert.equal(calls.length, 1)
     assert.equal(calls[0].config.abortSignal.aborted, false)
   })

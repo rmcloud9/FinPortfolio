@@ -6,7 +6,9 @@
 //     send two requests, so leaving is only treated as real if the page does not come back straight away.
 //   * If the user really leaves the page, the request in flight is cancelled (the backend then also stops
 //     waiting for Gemini).
-//   * "Regenerate" starts a new request, but not while one is already running.
+//   * The request made when the page opens lets the backend answer from its saved analysis. "Regenerate"
+//     starts a new request that tells the backend to skip it ({ regenerate: true }), but not while one is
+//     already running.
 //   * A failed request is never retried automatically. The user decides.
 //   * A failure keeps the last successful analysis, so one bad attempt does not throw away a good result.
 //
@@ -14,7 +16,7 @@
 
 export const IDLE_ANALYSIS_STATE = Object.freeze({ status: 'idle', data: null, error: null })
 
-// `request(signal)` must return a promise of the analysis and honour the AbortSignal.
+// `request(signal, { regenerate })` must return a promise of the analysis and honour the AbortSignal.
 export function createAnalysisController(request) {
   let state = IDLE_ANALYSIS_STATE
   let inFlight = null // the AbortController of the running request, if any
@@ -27,12 +29,12 @@ export function createAnalysisController(request) {
     listeners.forEach((listener) => listener())
   }
 
-  async function run() {
+  async function run({ regenerate }) {
     const abort = new AbortController()
     inFlight = abort
     update({ status: 'loading', error: null })
     try {
-      const data = await request(abort.signal)
+      const data = await request(abort.signal, { regenerate })
       if (abort.signal.aborted) return
       update({ status: 'success', data, error: null })
     } catch (error) {
@@ -56,7 +58,7 @@ export function createAnalysisController(request) {
     attach() {
       isAttached = true
       clearTimeout(detachTimer)
-      if (state.status === 'idle') run() // the first time only
+      if (state.status === 'idle') run({ regenerate: false }) // the first time only: a saved analysis is fine
       return () => {
         isAttached = false
         // Wait one tick: Strict Mode attaches again immediately, a real navigation does not
@@ -66,10 +68,10 @@ export function createAnalysisController(request) {
       }
     },
 
-    // The "Regenerate Analysis" button
+    // The "Regenerate Analysis" button (also "Try again" after an error): always a fresh analysis
     regenerate() {
       if (inFlight) return false // already generating
-      run()
+      run({ regenerate: true })
       return true
     },
   }

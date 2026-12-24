@@ -7,8 +7,10 @@ import { useProfileAnalysis } from '../hooks/useProfileAnalysis'
 import { formatGeneratedAt } from '../utils/analysisPresentation'
 import '../components/analysis/AiAnalysis.css'
 
-// AI Portfolio Analysis: asks the backend for a fresh analysis when the page opens (once), shows a loading
-// state while Gemini works, then the result or a clear error. "Regenerate Analysis" asks again on demand.
+// AI Portfolio Analysis: asks the backend for the analysis when the page opens (once). The backend answers at
+// once with its saved analysis when the profile and investments have not changed, and otherwise generates a new
+// one (that takes a moment, so a loading state is shown). Then the result or a clear error is shown, with the
+// time it was generated. "Regenerate Analysis" always asks for a brand-new one.
 // Nothing is retried automatically, and nothing here changes the user's investments.
 function AiPortfolioAnalysisPage() {
   const { status, data, error, regenerate } = useProfileAnalysis()

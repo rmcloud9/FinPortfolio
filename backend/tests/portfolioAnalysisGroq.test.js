@@ -24,6 +24,7 @@ const { connectDB } = await import('../config/db.js')
 const { default: User } = await import('../models/User.js')
 const { default: Investment } = await import('../models/Investment.js')
 const { default: InvestorProfile } = await import('../models/InvestorProfile.js')
+const { default: AnalysisCache } = await import('../models/AnalysisCache.js')
 const { config } = await import('../config/env.js')
 const { generateToken } = await import('../utils/generateToken.js')
 const { createGroqService } = await import('../services/groqService.js')
@@ -85,6 +86,7 @@ async function removeTestData() {
   const ids = users.map((u) => u._id)
   await Investment.deleteMany({ user: { $in: ids } })
   await InvestorProfile.deleteMany({ user: { $in: ids } })
+  await AnalysisCache.deleteMany({ user: { $in: ids } })
   await User.deleteMany({ _id: { $in: ids } })
 }
 
@@ -565,10 +567,10 @@ describe('privacy, access control and rate limiting are unchanged', () => {
     assert.equal(calls.length, 0)
   })
 
-  it('still limits analyses to 10 per user per 15 minutes (the 11th costs no Groq call)', async () => {
+  it('still limits generated analyses to 10 per user per 15 minutes (the 11th regeneration costs no Groq call)', async () => {
     const user = await userWithProfile('limit')
-    for (let i = 0; i < 10; i += 1) assert.equal((await request('POST', URL, { cookie: user.cookie })).status, 200)
-    const blocked = await request('POST', URL, { cookie: user.cookie })
+    for (let i = 0; i < 10; i += 1) assert.equal((await request('POST', URL, { cookie: user.cookie, body: { regenerate: true } })).status, 200)
+    const blocked = await request('POST', URL, { cookie: user.cookie, body: { regenerate: true } })
     assert.equal(blocked.status, 429)
     assert.match(blocked.body.message, /wait a few minutes/i)
     assert.equal(calls.length, 10)
