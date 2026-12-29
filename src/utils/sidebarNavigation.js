@@ -6,8 +6,8 @@
 //   { label, icon }             a planned module with no page yet: a disabled "Soon" button
 //   { label, icon, children }   a group: a button that expands or collapses a submenu of children
 //
-// A child is { label, to } (a real page) or { label, comingSoon: true } (visible, but it goes nowhere).
-// To build "Based on Your Requirements" later, give that child a `to` (and a route in App.jsx): drop `comingSoon`.
+// A child is { label, to } (a real page) or { label, comingSoon: true } (visible, but it goes nowhere). Both
+// options of Portfolio Analysis are real pages now; `comingSoon` stays supported for planned options.
 import { matchPath } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -22,6 +22,9 @@ import {
 // (The address keeps its original spelling on purpose: bookmarks keep working and nothing else has to change.)
 export const CURRENT_PROFILE_ANALYSIS_PATH = '/ai-portfolio-analysis'
 
+// The Portfolio Analysis page where the user asks their own financial question
+export const REQUIREMENTS_ANALYSIS_PATH = '/portfolio-analysis/requirements'
+
 export const NAV_ITEMS = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
   { label: 'My Portfolio', icon: Briefcase, to: '/portfolio' },
@@ -30,7 +33,7 @@ export const NAV_ITEMS = [
     icon: ChartPie,
     children: [
       { label: 'Based on Current Investor Profile', to: CURRENT_PROFILE_ANALYSIS_PATH },
-      { label: 'Based on Your Requirements', comingSoon: true },
+      { label: 'Based on Your Requirements', to: REQUIREMENTS_ANALYSIS_PATH },
     ],
   },
   { label: 'Documents', icon: FileText },

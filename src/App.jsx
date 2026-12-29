@@ -6,6 +6,7 @@ import DashboardPage from './pages/DashboardPage'
 import PortfolioPage from './pages/PortfolioPage'
 import InvestorProfilePage from './pages/InvestorProfilePage'
 import AiPortfolioAnalysisPage from './pages/AiPortfolioAnalysisPage'
+import RequirementsAnalysisPage from './pages/RequirementsAnalysisPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import PublicOnlyRoute from './components/PublicOnlyRoute'
 import './App.css'
@@ -30,6 +31,7 @@ function App() {
         <Route path="/portfolio" element={<PortfolioPage />} />
         <Route path="/investor-profile" element={<InvestorProfilePage />} />
         <Route path="/ai-portfolio-analysis" element={<AiPortfolioAnalysisPage />} />
+        <Route path="/portfolio-analysis/requirements" element={<RequirementsAnalysisPage />} />
       </Route>
 
       {/* Any unknown address goes back to login */}

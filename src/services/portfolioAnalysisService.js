@@ -17,3 +17,12 @@ export const requestProfileAnalysis = ({ signal, regenerate = false } = {}) =>
     body: regenerate ? { regenerate: true } : undefined,
     signal,
   })
+
+// Sends ONE free-text financial question ("Based on Your Requirements") and resolves to
+// { generatedAt, question, answeredQuestion, partiallyAnswered, context, analysis }.
+//
+// The backend first checks that the question is about finance. For anything else it answers 422 with the code
+// OUT_OF_SCOPE (an ApiError, see services/api.js). Nothing is saved: asking again always makes a new answer.
+// The user is identified by the login cookie only: no user id is sent. `signal` lets the caller cancel.
+export const requestRequirementsAnalysis = ({ question, signal } = {}) =>
+  apiRequest('/portfolio-analysis/requirements-based', { method: 'POST', body: { question }, signal })

@@ -1,0 +1,173 @@
+/* "Based on Your Requirements". Builds on the Portfolio Analysis styles (AiAnalysis.css) and the app's colours. */
+
+.req-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.req-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.req-textarea {
+  width: 100%;
+  min-height: 150px;
+  padding: 14px 16px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  resize: vertical;
+}
+
+.req-textarea::placeholder {
+  color: var(--text-subtle);
+}
+
+.req-textarea:focus {
+  outline: 2px solid var(--emerald);
+  outline-offset: 1px;
+  border-color: var(--emerald);
+}
+
+.req-textarea[readonly] {
+  background: var(--bg);
+}
+
+.req-textarea--over {
+  border-color: #c65b55;
+}
+
+.req-meta {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.req-counter {
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+.req-counter--over {
+  color: var(--error-text);
+  font-weight: 600;
+}
+
+.req-examples {
+  margin-top: 4px;
+}
+
+.req-examples-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-subtle);
+}
+
+.req-example-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.req-example {
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  color: var(--forest);
+  background: var(--sage);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.req-example:hover:not(:disabled) {
+  border-color: var(--emerald);
+}
+
+.req-example:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.req-message {
+  margin-top: 8px;
+}
+
+.req-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+
+/* ---------- the answer ---------- */
+/* Same spacing between the answer's panels as between the panels of the page itself (.dashboard-main) */
+.req-output {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  scroll-margin-top: 16px;
+}
+
+.req-output:empty {
+  display: none;
+}
+
+.req-question {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+
+.req-question-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.req-paragraph + .req-paragraph {
+  margin-top: 10px;
+}
+
+.req-points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.req-paragraph:first-child + .req-points,
+.req-points:first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 760px) {
+  .req-actions .ai-button { width: 100%; }
+}

@@ -49,3 +49,29 @@ export const analysisLimiter = rateLimit({
   legacyHeaders: false,
   handler: tooManyRequests('You have requested several analyses recently. Please wait a few minutes and try again.'),
 })
+
+// ---- "Based on Your Requirements" (a free-text question, two AI requests) ----
+// Same idea as analysisLimiter: counted per logged-in user, in server memory, with its own counters, so this mode
+// and the profile-based analysis never use up each other's allowance.
+const userRateLimitKey = (prefix) => (req) => (req.user ? `${prefix}:user:${req.user._id}` : `${prefix}:ip:${ipKeyGenerator(req.ip)}`)
+
+// Counts EVERY question that reaches the relevance check, including the ones that are rejected as unrelated.
+// The check is a small request, so this limit is higher than the generation limit below.
+export const requirementsCheckLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  keyGenerator: userRateLimitKey('requirements-check'),
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: tooManyRequests('You have submitted several questions recently. Please wait a few minutes and try again.'),
+})
+
+// Counts only the questions that were accepted and go on to a full answer (the expensive request)
+export const requirementsGenerationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  keyGenerator: userRateLimitKey('requirements-generate'),
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: tooManyRequests('You have requested several analyses recently. Please wait a few minutes and try again.'),
+})

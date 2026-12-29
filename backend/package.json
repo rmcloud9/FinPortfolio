@@ -11,7 +11,8 @@
     "test": "node --test",
     "smoke:gemini": "node scripts/gemini-smoke.js",
     "smoke:groq": "node scripts/groq-smoke.js",
-    "smoke:groq-analysis": "node scripts/groq-analysis-smoke.js"
+    "smoke:groq-analysis": "node scripts/groq-analysis-smoke.js",
+    "smoke:groq-requirements": "node scripts/groq-requirements-smoke.js"
   },
   "engines": {
     "node": ">=22"

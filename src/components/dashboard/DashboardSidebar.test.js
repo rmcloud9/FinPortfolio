@@ -1,6 +1,6 @@
 // Renders the REAL sidebar to HTML (server-side, inside Node) at different addresses and checks what the user
-// would see: whether the Portfolio Analysis group starts open, which option is highlighted, and that the
-// Coming Soon option cannot lead anywhere. Clicking is checked in a real browser (see the delivery notes).
+// would see: whether the Portfolio Analysis group starts open, which option is highlighted, and that both
+// options are real links. Clicking is checked in a real browser (see the delivery notes).
 import { after, before, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -96,25 +96,42 @@ describe('on the current-profile analysis page the group opens itself', () => {
   })
 })
 
-describe('"Based on Your Requirements" cannot take the user anywhere', () => {
+describe('"Based on Your Requirements" is a working option', () => {
   let html = ''
   let option = ''
   before(() => {
     html = renderSidebar('/ai-portfolio-analysis')
-    option = html.match(/<button[^>]*sidebar-sublink[^>]*>[^]*?Based on Your Requirements[^]*?<\/button>/)?.[0] ?? ''
+    option = html.match(/<a [^>]*href="\/portfolio-analysis\/requirements"[^>]*>[^]*?<\/a>/)?.[0] ?? ''
   })
 
-  it('is a disabled button (not a link) that says Coming Soon', () => {
-    assert.ok(option, 'it is rendered as a button')
-    assert.match(option, /^<button type="button"[^>]*disabled=""/)
-    assert.match(option, /<span class="sidebar-soon">Coming Soon<\/span>/)
-    assert.match(option, /title="Based on Your Requirements is coming soon"/)
+  it('is a link to its own page (no longer a disabled button) with no Coming Soon tag', () => {
+    assert.ok(option, 'it is rendered as a link')
+    assert.match(option, /href="\/portfolio-analysis\/requirements"/)
+    assert.ok(!option.includes('Coming Soon') && !option.includes('disabled'))
+    assert.ok(!/<button[^>]*sidebar-sublink/.test(html), 'no disabled option button is left in the submenu')
+    assert.ok(!html.includes('Based on Your Requirements is coming soon'), 'no "coming soon" tooltip is left')
   })
 
-  it('has no address, and no link in the sidebar mentions it', () => {
-    assert.ok(!/href=/.test(option))
-    assert.ok(!/<a [^>]*>[^]*?Based on Your Requirements/.test(html.replace(/<button[^]*?<\/button>/g, '')))
-    assert.equal((html.match(/href="\/ai-portfolio-analysis"/g) ?? []).length, 1, 'only one link leads to the analysis page')
+  it('no "Coming Soon" tag is left anywhere in the sidebar', () => {
+    for (const path of ['/dashboard', '/ai-portfolio-analysis', '/portfolio-analysis/requirements']) assert.ok(!renderSidebar(path).includes('Coming Soon'), path)
+  })
+
+  it('on its own page the group is open and this option (only) is highlighted', () => {
+    const page = renderSidebar('/portfolio-analysis/requirements')
+    assert.match(page, /aria-expanded="true"/)
+    assert.equal((page.match(/sidebar-sublink is-active/g) ?? []).length, 1)
+    assert.match(page, /sidebar-sublink is-active[^>]*aria-current="page"[^>]*>[^]*?Based on Your Requirements/)
+  })
+
+  it('on the other analysis page it is shown but not highlighted, and the current-profile option is', () => {
+    assert.match(option, /^<a class="sidebar-sublink" href=/, 'no is-active class and no aria-current')
+    assert.ok(!option.includes('aria-current'))
+    assert.match(html, /<a class="sidebar-sublink is-active" aria-current="page" href="\/ai-portfolio-analysis"[^>]*><span class="sidebar-link-label">Based on Current Investor Profile/)
+  })
+
+  it('both options are links to different addresses', () => {
+    assert.equal((html.match(/href="\/ai-portfolio-analysis"/g) ?? []).length, 1)
+    assert.equal((html.match(/href="\/portfolio-analysis\/requirements"/g) ?? []).length, 1)
   })
 })
 

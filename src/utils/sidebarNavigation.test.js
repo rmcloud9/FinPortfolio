@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {
   CURRENT_PROFILE_ANALYSIS_PATH,
   NAV_ITEMS,
+  REQUIREMENTS_ANALYSIS_PATH,
   SETTINGS_ITEM,
   hasActiveChild,
   isChildActive,
@@ -39,15 +40,16 @@ describe('the Portfolio Analysis group', () => {
     assert.ok(!current.comingSoon)
   })
 
-  it('"Based on Your Requirements" is marked Coming Soon and has no address, so it cannot lead anywhere', () => {
+  it('"Based on Your Requirements" is now a real page: it has an address and is no longer Coming Soon', () => {
     const [, requirements] = group.children
-    assert.equal(requirements.comingSoon, true)
-    assert.equal(requirements.to, undefined)
+    assert.equal(requirements.to, '/portfolio-analysis/requirements')
+    assert.equal(requirements.to, REQUIREMENTS_ANALYSIS_PATH)
+    assert.ok(!requirements.comingSoon)
     assert.equal(requirements.children, undefined)
   })
 
-  it('no option other than the current-profile page has an address', () => {
-    assert.deepEqual(group.children.filter((child) => child.to).map((child) => child.to), ['/ai-portfolio-analysis'])
+  it('both options have their own address, and they are different', () => {
+    assert.deepEqual(group.children.filter((child) => child.to).map((child) => child.to), ['/ai-portfolio-analysis', '/portfolio-analysis/requirements'])
   })
 })
 
@@ -97,12 +99,28 @@ describe('which option is active', () => {
     }
   })
 
-  it('a Coming Soon option is never active, whatever the address', () => {
-    for (const path of ['/ai-portfolio-analysis', '/', '/portfolio-analysis/requirements']) assert.ok(!isChildActive(requirements, path), path)
+  it('"Based on Your Requirements" is active on its own page (with or without a trailing slash) and nowhere else', () => {
+    assert.ok(isChildActive(requirements, '/portfolio-analysis/requirements'))
+    assert.ok(isChildActive(requirements, '/portfolio-analysis/requirements/'))
+    for (const path of ['/ai-portfolio-analysis', '/dashboard', '/', '/portfolio-analysis', '/portfolio-analysis/requirements/extra']) {
+      assert.ok(!isChildActive(requirements, path), path)
+    }
+  })
+
+  it('the two options are never active at the same time', () => {
+    for (const path of ['/ai-portfolio-analysis', '/portfolio-analysis/requirements']) {
+      assert.equal([current, requirements].filter((child) => isChildActive(child, path)).length, 1, path)
+    }
+  })
+
+  it('a planned option (Coming Soon, no address) is still never active, whatever the address', () => {
+    const planned = { label: 'Planned option', comingSoon: true }
+    for (const path of ['/ai-portfolio-analysis', '/', '/portfolio-analysis/requirements']) assert.ok(!isChildActive(planned, path), path)
   })
 
   it('the group is "active" (and opens itself) only on a page of its own', () => {
     assert.ok(hasActiveChild(group, '/ai-portfolio-analysis'))
+    assert.ok(hasActiveChild(group, '/portfolio-analysis/requirements'))
     for (const path of ['/dashboard', '/portfolio', '/investor-profile']) assert.ok(!hasActiveChild(group, path), path)
     assert.ok(!hasActiveChild(NAV_ITEMS[0], '/dashboard'), 'a plain link is not a group')
   })

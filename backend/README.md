@@ -111,6 +111,10 @@ backend/
 │   ├── analysisFingerprint.test.js  The fingerprint: what changes it and what must not (no database)
 │   ├── analysisCache.test.js  Saved analysis: first request, hits, invalidation, expiry, Regenerate, failures, user isolation (test database + MOCKED Groq)
 │   ├── analysisCacheLimits.test.js  Saved analysis: rate limit counts only generations, cache problems never break the analysis (test database + MOCKED Groq)
+│   ├── requirementsHelpers.js  Shared helpers for the three requirements test files (not a test itself)
+│   ├── requirementsUnits.test.js  "Based on Your Requirements": question cleaning, classifier and answer checks (no database, MOCKED Groq)
+│   ├── requirementsAnalysis.test.js  The endpoint: scope check, injection, data used, failures, separation from the saved analysis (test database + MOCKED Groq)
+│   ├── requirementsAnalysisLimits.test.js  The endpoint's rate limits (test database + MOCKED Groq)
 │   └── portfolioAnalysis.test.js  Analysis endpoint tests: test database + MOCKED Gemini
 ├── .env.example               Template for your secret settings (safe to commit)
 ├── .gitignore                 Keeps .env and node_modules out of Git
@@ -348,6 +352,10 @@ One profile per user, always the logged-in user's own: no id appears in the URL 
 `POST /api/portfolio-analysis/profile-based` needs no body (optional: `{ "regenerate": true }`). Details, the saved-analysis
 rules, the response shape and the error codes are in section 8d.
 
+### Requirements-based portfolio analysis (requires the login cookie)
+
+`POST /api/portfolio-analysis/requirements-based` with `{ "question": "..." }`. Details are in section 8e.
+
 ---
 
 ## 7. How authentication and cookies work (step by step)
@@ -424,6 +432,7 @@ files running at the same time never delete each other's users.
 | `api.test.js` | yes | Registration and login, the 401 on every investment endpoint, investment CRUD and validation, users being unable to touch each other's data, the 500-investment limit |
 | `portfolioAnalysis.test.js` | yes | The analysis endpoint with a **mocked** Gemini: success, login required, user isolation, missing profile, empty portfolio, every failure mode, privacy, rate limit, cancellation |
 | `portfolioAnalysisGroq.test.js` | yes | The same endpoint with a **mocked** Groq: the unchanged response contract, null amounts staying null, validation of the AI's answer, every Groq failure (timeout, 429, 5xx, 401/404, 413, schema mismatch, empty, refusal), no secrets in responses or logs, no retry, no fallback to Gemini, cancellation. Also the regression for the missing `timeHorizon`: a 15-year profile saved again after retaking the risk assessment, six recommendations, and Groq's `json_validate_failed` answer |
+| `requirementsUnits.test.js`, `requirementsAnalysis.test.js`, `requirementsAnalysisLimits.test.js` | partly | "Based on Your Requirements" with a **mocked** Groq (the classifier is scripted, so these test what the application does with each decision, not how well the real model judges): question validation, accepted and rejected questions (rejected ones generate nothing), prompt-injection handling, mixed questions, each user's own data only, no profile, malformed classifier/answer output failing closed, Groq failures, no secrets in responses, no cache or new collection, the saved profile-based analysis never touched, and both rate limits (rejected questions count) |
 | `analysisCache.test.js`, `analysisCacheLimits.test.js` | yes | The saved analysis with a **mocked** Groq: the first request generates and saves; an identical request is answered from the saved copy with no AI call; profile, date of birth, retirement age, capacity and every investment change invalidate it; reordering investments and editing names or notes do not; expiry; Regenerate bypasses it; failed generations never overwrite it; users are isolated; saved answers use no rate-limit quota and forced regenerations stay limited; a database problem in the cache never breaks the analysis |
 | `analysisFingerprint.test.js` | no | The fingerprint: same inputs and any investment order give the same value; every relevant field changes it; ids, timestamps, names, notes and quantity do not |
 | `investorProfileFields.test.js`, `riskAssessment.test.js`, `portfolioMetrics.test.js`, `portfolioParity.test.js` | no | Validators, risk scoring, portfolio metrics, prompt building, AI-answer validation, and agreement with the frontend's calculations |
@@ -614,6 +623,49 @@ Each logged-in user may generate 10 analyses per 15 minutes (saved analyses are 
 
 The default time limit is 30 seconds (`GROQ_TIMEOUT_MS` or `GEMINI_TIMEOUT_MS`). If analyses return `TIMEOUT`,
 raise it, for example to `60000`. The response format is the same whichever provider answered; only `meta.model` differs.
+
+---
+
+## 8e. Requirements-based portfolio analysis ("Based on Your Requirements")
+
+The user types ONE free-text financial question and gets ONE answer. It is not a chat: nothing is remembered between
+questions, and nothing is saved or cached (so it can never overwrite the saved profile-based analysis, and the same
+question asked twice is answered twice).
+
+`POST /api/portfolio-analysis/requirements-based`, body `{ "question": "..." }`. Needs the login cookie. The user is
+found from the cookie only; any user id in the body is ignored.
+
+The steps, in order (`routes/portfolioAnalysisRoutes.js`):
+
+1. `validateQuestion`: the question must be text, not empty after cleaning, and at most 1000 characters (`400`, code
+   `INVALID_QUESTION`). No AI call, no quota used.
+2. `requirementsCheckLimiter`: 30 per user per 15 minutes. It counts EVERY question that reaches the next step, rejected
+   ones included, so repeating unrelated questions cannot get around the limits.
+3. `checkRelevance`: a small, separate Groq request (strict JSON schema, temperature 0) that only decides whether the
+   question is about finance. It never answers. Not finance: `422` with `{ code: "OUT_OF_SCOPE", message }` (a fixed
+   sentence), and nothing more is generated. If the check fails or its answer is unusable the question is NOT accepted
+   (`502`/`503`...). For a mixed question it returns only the financial part.
+4. `requirementsGenerationLimiter`: 10 per user per 15 minutes, counting only questions that go on to a full answer.
+   These counters are separate from the profile-based analysis, so one mode never uses up the other's allowance.
+5. `answerQuestion`: loads THIS user's investor profile (may not exist) and investments, and makes the answer with a second
+   Groq request. The model can also answer "not_financial", which gives the same `422`.
+
+Why a classifier and not a keyword list: "What happens if I stop working at 50?" is retirement planning and has no
+finance word. The classifier judges the meaning. The question reaches the model only as a JSON-encoded string inside a
+data block, never in the system instructions, and the instructions say text inside it is never obeyed (prompt injection).
+
+Response (`200`): `{ generatedAt, question, answeredQuestion, partiallyAnswered, context: { profileAvailable, investmentCount }, analysis }`
+where `analysis` is `{ title, summary, sections: [{ heading, body, points }], assumptions, missingInformation }`.
+The sections depend on the question (a simple educational question may have none). Text only: the page never treats it as HTML.
+`answeredQuestion` is set only when `partiallyAnswered` is true. There is no disclaimer, model name or timing.
+
+Privacy and facts: the model receives the same anonymous data as the profile-based analysis (profile choices, the age
+instead of the date of birth, the monthly capacity, the metrics calculated here and anonymous holdings; never names,
+e-mail, ids, investment names or notes). With no profile it receives `investorProfile: null` and is told not to guess.
+
+This feature always uses Groq (`GROQ_API_KEY`, `GROQ_MODEL`), whatever `AI_PROVIDER` says. Errors are the same as in 8d,
+plus `INVALID_QUESTION` (400) and `OUT_OF_SCOPE` (422). To see how the REAL model judges scope run
+`npm run smoke:groq-requirements` (about 20 small requests and one larger one, made-up investor, needs your key).
 
 ---
 
